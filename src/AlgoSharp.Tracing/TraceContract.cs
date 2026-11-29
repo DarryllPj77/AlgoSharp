@@ -83,6 +83,40 @@ public sealed record CaseResult(
 /// <summary>Written by the runner on stdout.</summary>
 public sealed record RunResponse(bool Ok, string? Error, IReadOnlyList<CaseResult> Cases);
 
+/// <summary>One solution to benchmark: an uninstrumented build for timing and an instrumented one for counting operations.</summary>
+public sealed record BenchSolution(string Label, string PlainBase64, string CountingBase64, string TypeName, string MethodName, string? DesignMethod = null);
+
+/// <summary>
+/// Benchmark request: every case is run by every solution. Operations are counted first (instrumented build, count-only
+/// tracer, capped at <see cref="MaxOps"/>); only solutions that finish within that cap are then timed on the plain build.
+/// </summary>
+public sealed record BenchRequest(
+    IReadOnlyList<BenchSolution> Solutions,
+    IReadOnlyList<TestCaseRequest> Cases,
+    int Samples,
+    double SampleTargetMs,
+    long MaxOps,
+    double TimeBudgetMs);
+
+public sealed record BenchMeasurement(
+    string Case,
+    double? MedianMs,
+    double? MinMs,
+    int Samples,
+    long Iterations,
+    long? Ops,
+    long? Conditions,
+    long? Reads,
+    bool OpsLimited,
+    string? ResultJson,
+    string? ErrorType,
+    string? ErrorMessage,
+    string? Skipped);
+
+public sealed record BenchSolutionResult(string Label, IReadOnlyList<BenchMeasurement> Cases);
+
+public sealed record BenchResponse(bool Ok, string? Error, IReadOnlyList<BenchSolutionResult> Solutions, double TimerResolutionMs, string Runtime);
+
 public static class TraceJson
 {
     public static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web)

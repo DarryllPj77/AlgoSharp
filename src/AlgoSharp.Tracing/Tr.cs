@@ -47,10 +47,38 @@ public static class Tr
     /// <summary>True once the budget is exhausted; instrumented catch clauses let the abort through.</summary>
     public static bool Aborting { get; private set; }
 
+    // Count-only mode (benchmarks): hooks just count statements, condition checks and element reads.
+    // No events, snapshots or formatting, so counting stays cheap on large inputs.
+    private static bool counting;
+    private static long opLimit, ops, conditions, reads;
+
+    /// <summary>Starts a count-only run; it stops with <see cref="TraceLimitException"/> after <paramref name="maxOps"/> operations.</summary>
+    public static void ResetCounting(long maxOps)
+    {
+        Reset(1);
+        counting = true;
+        opLimit = maxOps;
+        ops = conditions = reads = 0;
+    }
+
+    /// <summary>Operations (statements, condition checks, calls and returns), condition checks, and element reads/lookups.</summary>
+    public static (long Ops, long Conditions, long Reads) Counts => (ops, conditions, reads);
+
+    private static void Count(bool condition)
+    {
+        if (condition) conditions++;
+        if (++ops > opLimit || Aborting)
+        {
+            Aborting = true;
+            throw new TraceLimitException($"Stopped after {opLimit:N0} operations.");
+        }
+    }
+
     public static int CurrentLine { get; private set; }
 
     public static void Reset(int eventBudget)
     {
+        counting = false;
         events.Clear();
         frames.Clear();
         pending = null;
@@ -95,7 +123,7 @@ public static class Tr
     /// </summary>
     public static bool Fault(Exception ex)
     {
-        if (ReferenceEquals(fault, ex)) return false;
+        if (counting || ReferenceEquals(fault, ex)) return false;
         Flush();
         fault = ex;
         var frame = frames.Peek();
@@ -106,10 +134,15 @@ public static class Tr
 
     // ---------------------------------------------------------------- hooks
 
-    public static void Step(int line) => Open(TraceEventKind.Line, line, null, null);
+    public static void Step(int line)
+    {
+        if (counting) { Count(false); return; }
+        Open(TraceEventKind.Line, line, null, null);
+    }
 
     public static bool Cond(bool value, int line, string text)
     {
+        if (counting) { Count(true); return value; }
         Open(TraceEventKind.Condition, line, text, value);
         return value;
     }
@@ -117,6 +150,7 @@ public static class Tr
     /// <summary>Records variables, returns true (used inside loop conditions).</summary>
     public static bool Vars(params (string Name, object? Value)[] vars)
     {
+        if (counting) return true;
         // Loop variables change in the incrementor, which belongs to the next condition, not the last body line.
         Flush();
         foreach (var (name, value) in vars) Set(name, value);
@@ -125,6 +159,7 @@ public static class Tr
 
     public static TValue Set<TValue>(string name, TValue value)
     {
+        if (counting) return value;
         var frame = frames.Peek();
         if (!frame.Vars.ContainsKey(name)) frame.Order.Add(name);
         frame.Vars[name] = value;
@@ -133,6 +168,7 @@ public static class Tr
 
     public static void Enter(string method, int line, params (string Name, object? Value)[] args)
     {
+        if (counting) { Count(false); return; }
         Flush();
         var frame = new Frame(method);
         frames.Push(frame);
@@ -146,12 +182,14 @@ public static class Tr
 
     public static void Exit()
     {
+        if (counting) return;
         Flush();
         if (frames.Count > 1) frames.Pop();
     }
 
     public static TValue Ret<TValue>(TValue value, int line)
     {
+        if (counting) { Count(false); return value; }
         Open(TraceEventKind.Return, line, Format(Describe(value)), null);
         return value;
     }
@@ -159,6 +197,7 @@ public static class Tr
     public static TElement Read<TElement>(TElement[] array, int index, string arrayName, string? indexName)
     {
         TElement value = array[index];
+        if (counting) { reads++; return value; }
         Access(array, "read", index.ToString(CultureInfo.InvariantCulture), indexName, null);
         return value;
     }
@@ -166,6 +205,7 @@ public static class Tr
     public static TElement Read<TElement>(List<TElement> list, int index, string listName, string? indexName)
     {
         TElement value = list[index];
+        if (counting) { reads++; return value; }
         Access(list, "read", index.ToString(CultureInfo.InvariantCulture), indexName, null);
         return value;
     }
@@ -173,12 +213,14 @@ public static class Tr
     public static char Read(string text, int index, string textName, string? indexName)
     {
         char value = text[index];
+        if (counting) { reads++; return value; }
         Access(text, "read", index.ToString(CultureInfo.InvariantCulture), indexName, null);
         return value;
     }
 
     public static TValue ReadKey<TKey, TValue>(Dictionary<TKey, TValue> map, TKey key, string mapName) where TKey : notnull
     {
+        if (counting) { reads++; return map[key]; }
         Access(map, "read", Text(key), null, map.ContainsKey(key));
         return map[key];
     }
@@ -186,6 +228,7 @@ public static class Tr
     /// <summary>Records a key lookup on a dictionary or set, then passes the key through.</summary>
     public static TKey Key<TKey>(object container, TKey key)
     {
+        if (counting) { reads++; return key; }
         bool? hit = container switch
         {
             IDictionary d when key is not null => d.Contains(key),

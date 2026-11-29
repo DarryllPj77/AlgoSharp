@@ -140,7 +140,7 @@ public static class RunnerEngine
     // ------------------------------------------------------------------ input conversion
 
     /// <summary>JSON → parameter. ListNode/TreeNode (LeetCode style) are built from arrays.</summary>
-    private static object? Convert(JsonElement json, Type type)
+    internal static object? Convert(JsonElement json, Type type)
     {
         if (IsNode(type, "next")) return BuildList(json, type);
         if (IsNode(type, "left")) return BuildTree(json, type);
@@ -202,7 +202,7 @@ public static class RunnerEngine
 
     // ------------------------------------------------------------------ output conversion
 
-    private static string ToJson(object? value, Type declared)
+    internal static string ToJson(object? value, Type declared)
     {
         if (value is not null && IsNode(value.GetType(), "next")) return ListToJson(value);
         if (value is not null && IsNode(value.GetType(), "left")) return TreeToJson(value);

@@ -1475,3 +1475,30 @@ a.card:hover .pv-table span { animation: pv-fill 2.4s steps(1) infinite; animati
 .pe-optimized { display: flex; flex-direction: column; gap: 8px; padding: 12px; margin-bottom: 10px; border: 1px solid var(--line); border-radius: 10px; }
 .pe-optimized .pe-row { display: flex; gap: 8px; align-items: center; }
 .pe-optimized .pe-row input { flex: 1; }
+
+/* ---------- algorithm race + complexity scaling ---------- */
+.race { margin-top: 18px; }
+.race .body { display: flex; flex-direction: column; gap: 12px; font-size: 13.5px; }
+.race-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.race-table th small { display: block; font-weight: 400; color: var(--text-3); font-size: 11px; }
+.race-table tr.win-a td:nth-child(2), .race-table tr.win-b td:nth-child(3) { color: var(--st-sorted); font-weight: 600; }
+.race-verdict { font-weight: 600; color: var(--text); }
+.race-cases summary { cursor: pointer; color: var(--text-2); font-size: 12.5px; }
+.race-h { font-size: 15px; margin-top: 8px; color: var(--text); }
+.size-chips { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.size-chips .chip { height: 30px; font-size: 12.5px; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { border: 0; background: var(--surface); color: var(--text-3); padding: 5px 12px; font-size: 12.5px; cursor: pointer; }
+.seg button.on { background: var(--surface-3); color: var(--text); }
+.race-chart { width: 100%; max-width: 760px; height: auto; background: var(--bg-raised); border: 1px solid var(--line); border-radius: 10px; }
+.race-chart .grid { stroke: var(--line); stroke-width: 1; }
+.race-chart .axis { fill: var(--text-3); font: 10.5px var(--font-mono); }
+.race-chart .line { fill: none; stroke-width: 2.2; }
+.race-chart .line.theory { stroke-dasharray: 5 5; stroke-width: 1.5; opacity: .75; }
+.race-chart .s-a { stroke: var(--st-compare); fill: var(--st-compare); }
+.race-chart .s-b { stroke: var(--st-sorted); fill: var(--st-sorted); }
+.race-chart .line.s-a, .race-chart .line.s-b { fill: none; }
+.race-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; }
+.race-legend .s-a { color: var(--st-compare); }
+.race-legend .s-b { color: var(--st-sorted); }
+.race-legend .theory { opacity: .8; }

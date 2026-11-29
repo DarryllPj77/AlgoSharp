@@ -34,5 +34,24 @@ namespace AlgoSharp.Wasm
             }
             return JsonSerializer.Serialize(response, TraceJson.Options);
         }
+
+        /// <summary>Algorithm race / complexity scaling: one BenchRequest JSON in, one BenchResponse JSON out.</summary>
+        [JSExport]
+        public static string Benchmark(string requestJson)
+        {
+            BenchResponse response;
+            try
+            {
+                if (requestJson.Length > MaxInput) throw new InvalidOperationException("Request too large.");
+                var request = JsonSerializer.Deserialize<BenchRequest>(requestJson, TraceJson.Options)
+                              ?? throw new InvalidOperationException("Empty request.");
+                response = BenchEngine.Execute(request);
+            }
+            catch (Exception ex) when (ex is JsonException or InvalidOperationException or IOException)
+            {
+                response = new BenchResponse(false, ex.Message, [], 0, "");
+            }
+            return JsonSerializer.Serialize(response, TraceJson.Options);
+        }
     }
 }

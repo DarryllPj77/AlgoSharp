@@ -16,6 +16,9 @@ public sealed record CompileResult(
     string? MethodName,
     SyntaxTree? Tree)
 {
+    /// <summary>The same code compiled without instrumentation (benchmarks only; null otherwise).</summary>
+    public byte[]? PlainAssembly { get; init; }
+
     public IEnumerable<Diagnostic> Errors => Diagnostics.Where(d => d.Severity == "error");
 }
 
@@ -79,7 +82,8 @@ public static class CodeCompiler
     /// Stop after diagnostics, safety analysis and entry lookup (no instrumentation, no second compilation,
     /// no emit): what the live as-you-type check needs, at roughly half the CPU and memory of a full compile.
     /// </param>
-    public static CompileResult Compile(string source, EntrySignature entry, bool diagnosticsOnly = false, CancellationToken ct = default)
+    /// <param name="alsoPlain">Also emit the uninstrumented build into <see cref="CompileResult.PlainAssembly"/> (for timing).</param>
+    public static CompileResult Compile(string source, EntrySignature entry, bool diagnosticsOnly = false, CancellationToken ct = default, bool alsoPlain = false)
     {
         if (source.Length > MaxSourceLength) return Fail($"Code is too long ({MaxSourceLength:N0} characters max).");
 
@@ -134,7 +138,14 @@ public static class CodeCompiler
                 1, 1, "AS0201"));
             return new(false, Sorted(diagnostics), null, null, null, tree);
         }
-        return new(true, Sorted(diagnostics), stream.ToArray(), type, method, tree);
+        byte[]? plain = null;
+        if (alsoPlain)
+        {
+            // Same source, references and safety checks, without tracing hooks: this is what the timer measures.
+            using var plainStream = new MemoryStream();
+            if (compilation.Emit(plainStream, cancellationToken: ct).Success) plain = plainStream.ToArray();
+        }
+        return new(true, Sorted(diagnostics), stream.ToArray(), type, method, tree) { PlainAssembly = plain };
     }
 
     private static List<Diagnostic> Sorted(List<Diagnostic> d) => [.. d.OrderBy(x => x.Severity == "error" ? 0 : 1).ThenBy(x => x.Line)];

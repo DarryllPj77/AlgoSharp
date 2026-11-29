@@ -36,6 +36,16 @@ public sealed class PlaygroundService(ICodeExecutor executor, SandboxOptions opt
     public Task<GateResult<CompileResult>> CheckAsync(PlaygroundProblem problem, string code, string user, CancellationToken ct = default) =>
         Gated(user, CompileKind.Check, token => CodeCompiler.Compile(code, problem.Entry, diagnosticsOnly: true, token), ct);
 
+    /// <summary>
+    /// Algorithm race / scaling: both solutions compiled once, instrumented (for counting) and plain (for timing), in a
+    /// single gated job, so it costs one compile slot and respects the user's Run cooldown. Nothing is executed here.
+    /// </summary>
+    public Task<GateResult<(CompileResult Yours, CompileResult Reference)>> CompileForBenchmarkAsync(
+        PlaygroundProblem problem, string yourCode, string referenceCode, string user, CancellationToken ct = default) =>
+        Gated(user, CompileKind.Run, token => (
+            CodeCompiler.Compile(yourCode, problem.Entry, ct: token, alsoPlain: true),
+            CodeCompiler.Compile(referenceCode, problem.Entry, ct: token, alsoPlain: true)), ct);
+
     private async Task<GateResult<T>> Gated<T>(string user, CompileKind kind, Func<CancellationToken, T> work, CancellationToken ct) =>
         gate is null ? new(GateStatus.Ok, work(ct), null) : await gate.RunAsync(user, kind, work, ct);
 

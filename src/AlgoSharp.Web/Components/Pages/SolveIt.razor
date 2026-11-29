@@ -222,10 +222,10 @@ else
                                 {
                                     <h3>Try it yourself first</h3>
                                     <ol>
-                                        <li>Solve it your way in <b>Solution.cs</b> and run it.</li>
+                                        <li>Solve it your way in <b>Solution.cs</b> and run it. Brute force (simply trying every possibility) is a perfectly good first solution: it is correct, easy to check, and shows exactly what an optimized version improves.</li>
                                         <li>Stuck? Reveal a hint in the Learning assistant (@Math.Min(hintsShown, problem.Hints.Count) of @problem.Hints.Count shown).</li>
                                         <li>Read what the assistant says about your approach.</li>
-                                        <li>Then reveal the optimized solution, run it on the same test cases and compare.</li>
+                                        <li>Then reveal the optimized solution, run it on the same test cases, race the two, and see how they scale as the input grows.</li>
                                     </ol>
                                     @if (!Reference.Verified)
                                     {
@@ -605,6 +605,12 @@ else
             </div>
         </div>
 
+        @if (revealed && Reference is { } raceRef && accountId is not null)
+        {
+            <AlgoSharp.Web.Components.Problems.AlgorithmRace Problem="problem" Reference="raceRef" GetCode="ReadCodeAsync" Cases="cases"
+                                                            AccountId="@accountId" Advice="advice" InBrowser="InBrowser" />
+        }
+
         }
 
         @if (navCount > 1)
@@ -747,6 +753,16 @@ else
                 StateHasChanged();
             });
         }
+    }
+
+    /// <summary>The user's current code, straight from the editor (never the reference).</summary>
+    private async Task<string> ReadCodeAsync()
+    {
+        if (editor is not null)
+        {
+            try { code = await editor.InvokeAsync<string>("getValue"); } catch (JSDisconnectedException) { }
+        }
+        return code;
     }
 
     /// <summary>A new problem: both tabs start empty, on Solution.cs.</summary>

@@ -25,6 +25,7 @@
   <ItemGroup>
     <ProjectReference Include="..\AlgoSharp.Tracing\AlgoSharp.Tracing.csproj" />
     <Compile Include="..\AlgoSharp.Runner\RunnerEngine.cs" Link="RunnerEngine.cs" />
+    <Compile Include="..\AlgoSharp.Runner\BenchEngine.cs" Link="BenchEngine.cs" />
   </ItemGroup>
 
 </Project>

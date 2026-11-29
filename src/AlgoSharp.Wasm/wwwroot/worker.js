@@ -41,11 +41,12 @@ exportsPromise.then(
 
 self.onmessage = async e => {
     const msg = e.data;
-    if (!msg || msg.type !== 'run' || typeof msg.request !== 'string') return;
+    if (!msg || (msg.type !== 'run' && msg.type !== 'bench') || typeof msg.request !== 'string') return;
     try {
         const exports = await exportsPromise;
         const started = performance.now();
-        const response = exports.AlgoSharp.Wasm.BrowserRunner.Run(msg.request);
+        const runner = exports.AlgoSharp.Wasm.BrowserRunner;
+        const response = msg.type === 'bench' ? runner.Benchmark(msg.request) : runner.Run(msg.request);
         postMessage({ type: 'result', id: msg.id, response, ms: Math.round(performance.now() - started) });
     } catch (err) {
         postMessage({ type: 'result', id: msg.id, error: String((err && err.message) || err) });

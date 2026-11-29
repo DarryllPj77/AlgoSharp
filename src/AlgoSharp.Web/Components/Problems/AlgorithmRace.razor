@@ -1,0 +1,410 @@
+@using System.Text.Json
+@using AlgoSharp.Playground
+@using AlgoSharp.Playground.Compilation
+@using AlgoSharp.Playground.Execution
+@using AlgoSharp.Tracing
+@inject PlaygroundService Service
+@inject BrowserRunner Browser
+@inject Quotas RunQuotas
+@inject ILogger<AlgorithmRace> Log
+
+@* Algorithm race + complexity scaling for Solve It. Both solutions are compiled once on the server (through the
+   M4.2 compile gate, nothing executed there) and measured in the visitor's own WebAssembly worker. *@
+<div class="box-card race">
+    <header><Icon Name="clock" /> Algorithm race <span class="muted">Solution.cs vs OptimizedBestSolution.cs · measured in your browser</span></header>
+    <div class="body">
+        @if (!InBrowser)
+        {
+            <p class="field-hint">The algorithm race measures code in your browser, so it's available when code runs in the browser (Sandbox mode “Browser”).</p>
+        }
+        else
+        {
+            <div class="race-actions">
+                <button class="btn btn-accent" disabled="@(busy)" @onclick="Race"><Icon Name="play" /> @(busy && busyWhat == "race" ? "Measuring…" : "Compare execution")</button>
+                <span class="field-hint">Runs both solutions on the same @Cases.Count test case(s), then reports measured time and operation counts.</span>
+            </div>
+            @if (error is not null)
+            {
+                <p class="message error"><span class="step-no">race</span>@error</p>
+            }
+            @if (race is { } rr)
+            {
+                <table class="compare-table race-table">
+                    <thead><tr><th>Metric</th><th>Your solution</th><th>Optimized solution</th></tr></thead>
+                    <tbody>
+                        <tr><th>Approach</th><td>@(Advice?.Approach ?? "—")</td><td>@Reference.Approach</td></tr>
+                        <tr><th>Time complexity</th><td><code>@(Advice?.Time ?? "—")</code></td><td><code>@Reference.TimeComplexity</code></td></tr>
+                        <tr><th>Space complexity</th><td><code>@(Advice?.Space ?? "—")</code></td><td><code>@Reference.SpaceComplexity</code></td></tr>
+                        <tr class="@(rr.Faster == "yours" ? "win-a" : rr.Faster == "optimized" ? "win-b" : "")"><th>Execution time <small>(median per call, summed over cases)</small></th><td>@Ms(rr.Yours.Time)</td><td>@Ms(rr.Ref.Time)</td></tr>
+                        <tr><th>Operations <small>(statements + checks)</small></th><td>@Num(rr.Yours.Ops)</td><td>@Num(rr.Ref.Ops)</td></tr>
+                        <tr><th>Condition checks</th><td>@Num(rr.Yours.Conditions)</td><td>@Num(rr.Ref.Conditions)</td></tr>
+                        <tr><th>Element reads &amp; lookups</th><td>@Num(rr.Yours.Reads)</td><td>@Num(rr.Ref.Reads)</td></tr>
+                        <tr><th>Result</th><td>@rr.Yours.Correct / @rr.Cases correct</td><td>@rr.Ref.Correct / @rr.Cases correct</td></tr>
+                    </tbody>
+                </table>
+                <p class="race-verdict">@rr.Verdict</p>
+                <p>@rr.Why</p>
+                <details class="race-cases">
+                    <summary>Per test case</summary>
+                    <table class="compare-table">
+                        <thead><tr><th>Case</th><th>Yours</th><th>Optimized</th></tr></thead>
+                        <tbody>
+                            @foreach (var c in rr.PerCase)
+                            {
+                                <tr><th>@c.Label</th><td>@Cell(c.Yours)</td><td>@Cell(c.Ref)</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </details>
+                <p class="field-hint">@rr.Method</p>
+            }
+
+            @if (Scaling is { } spec)
+            {
+                <h3 class="race-h">Complexity scaling</h3>
+                <p class="field-hint">Grow the input and watch how each solution's work and time change. Inputs are generated for this problem (@spec.SizeMeaning) and are identical for both solutions.</p>
+                <div class="race-actions">
+                    <label class="field-hint">Scenario
+                        <select value="@scenario" disabled="@busy" @onchange="e => scenario = e.Value?.ToString() ?? scenario">
+                            @foreach (var sc in spec.Scenarios) { <option value="@sc.Key">@sc.Label</option> }
+                        </select>
+                    </label>
+                    <span class="size-chips">
+                        @foreach (int n in spec.Sizes)
+                        {
+                            <label class="chip @(sizes.Contains(n) ? "on" : "")"><input type="checkbox" hidden checked="@sizes.Contains(n)" disabled="@busy" @onchange="() => ToggleSize(n)" />n = @n.ToString("N0")</label>
+                        }
+                    </span>
+                    <button class="btn" disabled="@(busy || sizes.Count == 0)" @onclick="RunScaling"><Icon Name="bolt" /> @(busy && busyWhat == "scaling" ? $"Measuring n = {busyN:N0}…" : "Run scaling")</button>
+                </div>
+                <p class="field-hint">@spec.Scenarios.First(s => s.Key == scenario).Note</p>
+                @if (points.Count > 0)
+                {
+                    <div class="race-actions">
+                        <span class="seg">
+                            <button class="@(chartOps ? "on" : "")" @onclick="() => chartOps = true">Operations</button>
+                            <button class="@(chartOps ? "" : "on")" @onclick="() => chartOps = false">Time</button>
+                        </span>
+                        <span class="field-hint">Solid lines: measured. Dashed: the shape each solution's Big-O predicts, anchored at its first measurement. Log scales.</span>
+                    </div>
+                    @Chart()
+                    <table class="compare-table">
+                        <thead><tr><th>n</th><th>Your time</th><th>Optimized time</th><th>Your operations</th><th>Optimized operations</th><th>Correct</th></tr></thead>
+                        <tbody>
+                            @foreach (var p in points)
+                            {
+                                <tr>
+                                    <th>@p.N.ToString("N0")</th>
+                                    <td>@(p.Yours.Limited ? "stopped" : Ms(p.Yours.Time))</td>
+                                    <td>@(p.Ref.Limited ? "stopped" : Ms(p.Ref.Time))</td>
+                                    <td>@(p.Yours.Limited ? $"> {BenchExecution.ScalingMaxOps:N0}" : Num(p.Yours.Ops))</td>
+                                    <td>@(p.Ref.Limited ? $"> {BenchExecution.ScalingMaxOps:N0}" : Num(p.Ref.Ops))</td>
+                                    <td>@(p.Yours.Limited ? "—" : p.Yours.Correct > 0 ? "✓" : "✗") / @(p.Ref.Limited ? "—" : p.Ref.Correct > 0 ? "✓" : "✗")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                    <p>@ScalingSummary()</p>
+                }
+                @if (scalingNote is not null) { <p class="field-hint">@scalingNote</p> }
+            }
+            else
+            {
+                <p class="field-hint">Complexity scaling isn't available for this problem: AlgoSharp has no input generator that keeps its inputs valid at larger sizes.</p>
+            }
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public PlaygroundProblem Problem { get; set; } = default!;
+    [Parameter, EditorRequired] public OptimizedSolution Reference { get; set; } = default!;
+    [Parameter, EditorRequired] public Func<Task<string>> GetCode { get; set; } = default!;
+    [Parameter, EditorRequired] public IReadOnlyList<PlaygroundCase> Cases { get; set; } = [];
+    [Parameter, EditorRequired] public string AccountId { get; set; } = "";
+    [Parameter] public Advice? Advice { get; set; }
+    [Parameter] public bool InBrowser { get; set; }
+
+    private sealed record Side(double? Time, long? Ops, long? Conditions, long? Reads, int Correct, bool Limited);
+    private sealed record CaseRow(string Label, BenchMeasurement Yours, BenchMeasurement Ref);
+    private sealed record RaceResult(Side Yours, Side Ref, int Cases, string? Faster, string Verdict, string Why, string Method, List<CaseRow> PerCase);
+    private sealed record Point(int N, Side Yours, Side Ref);
+
+    private RaceResult? race;
+    private readonly List<Point> points = [];
+    private bool busy, chartOps = true;
+    private string busyWhat = "";
+    private int busyN;
+    private string? error, scalingNote;
+    private string scenario = "";
+    private HashSet<int> sizes = [];
+    private (string Code, string RefCode, CompileResult Yours, CompileResult Ref)? compiled;
+    private string? lastProblem;
+
+    private ScalingSpec? Scaling => ScalingCatalog.For(Problem.Slug);
+
+    protected override void OnParametersSet()
+    {
+        if (lastProblem == Problem.Slug + Reference.Code) return;
+        lastProblem = Problem.Slug + Reference.Code;
+        race = null; points.Clear(); error = null; scalingNote = null; compiled = null;
+        scenario = Scaling?.Scenarios[0].Key ?? "";
+        sizes = Scaling is { } s ? [.. s.Sizes.Take(3)] : [];
+    }
+
+    private void ToggleSize(int n) { if (!sizes.Remove(n)) sizes.Add(n); }
+
+    // ------------------------------------------------------------------ compile (gated) once per code pair
+
+    private async Task<(CompileResult Yours, CompileResult Ref)?> CompileBoth()
+    {
+        string code = await GetCode();
+        if (compiled is { } c && c.Code == code && c.RefCode == Reference.Code) return (c.Yours, c.Ref);
+        var gated = await Service.CompileForBenchmarkAsync(Problem, code, Reference.Code, AccountId);
+        if (!gated.Ok) { error = gated.Message ?? "The comparison was cancelled."; return null; }
+        var (yours, reference) = gated.Value;
+        if (!yours.Success) { error = $"Solution.cs doesn't compile yet ({yours.Errors.FirstOrDefault()?.Message}). Fix it, then compare."; return null; }
+        if (!reference.Success || reference.PlainAssembly is null || yours.PlainAssembly is null) { error = "The optimized solution couldn't be compiled for measurement."; return null; }
+        compiled = (code, Reference.Code, yours, reference);
+        return (yours, reference);
+    }
+
+    private async Task<BenchResponse?> Measure(CompileResult yours, CompileResult reference, IReadOnlyList<BenchInput> inputs, long maxOps, int samples)
+    {
+        var request = BenchExecution.Request(Problem, yours, reference, inputs, maxOps, samples);
+        var (response, err) = await Browser.BenchAsync(request);
+        if (err is not null) error = err;
+        return response;
+    }
+
+    // ------------------------------------------------------------------ race on the problem's test cases
+
+    private async Task Race()
+    {
+        if (busy) return;
+        busy = true; busyWhat = "race"; error = null;
+        try
+        {
+            using var lease = RunQuotas.TryAcquire(AccountId, out string? limited);
+            if (lease is null) { error = limited; return; }
+            var pair = await CompileBoth();
+            if (pair is not { } p) return;
+            List<BenchInput> inputs;
+            try { inputs = [.. Cases.Select(c => BenchExecution.Input(Problem, c.Label, Problem.Parse(c.Args)))]; }
+            catch (FormatException ex) { error = $"A test case isn't valid: {ex.Message}"; return; }
+            var response = await Measure(p.Yours, p.Ref, inputs, BenchExecution.RaceMaxOps, BenchExecution.RaceSamples);
+            if (response is null) return;
+            race = BuildRace(inputs, response);
+            Log.LogInformation("audit event=race outcome=measured account={Account}", AccountId);
+        }
+        finally { busy = false; }
+    }
+
+    private Side Summarize(IReadOnlyList<BenchMeasurement> ms, IReadOnlyList<BenchInput> inputs)
+    {
+        bool timed = ms.All(m => m.MedianMs is not null);
+        int correct = ms.Select((m, i) => m.ResultJson is not null && i < inputs.Count && Problem.Check(inputs[i].Parsed, m.ResultJson).Passed).Count(x => x);
+        return new(timed ? ms.Sum(m => m.MedianMs!.Value) : null, ms.All(m => m.Ops is not null && !m.OpsLimited) ? ms.Sum(m => m.Ops!.Value) : null,
+            ms.All(m => m.Conditions is not null) ? ms.Sum(m => m.Conditions!.Value) : null, ms.All(m => m.Reads is not null) ? ms.Sum(m => m.Reads!.Value) : null,
+            correct, ms.Any(m => m.OpsLimited));
+    }
+
+    private RaceResult BuildRace(List<BenchInput> inputs, BenchResponse r)
+    {
+        var a = r.Solutions[0].Cases; var b = r.Solutions[1].Cases;
+        var yours = Summarize(a, inputs); var reference = Summarize(b, inputs);
+        double noise = r.TimerResolutionMs;
+        string? faster = null;
+        string verdict;
+        if (yours.Time is double ta && reference.Time is double tb)
+        {
+            double ratio = Math.Max(ta, tb) / Math.Max(1e-9, Math.Min(ta, tb));
+            faster = ta < tb ? "yours" : "optimized";
+            verdict = ratio < 1.15
+                ? "In this measurement both finished in about the same time: on inputs this small, the difference is within measurement noise."
+                : $"In this measurement, {(faster == "yours" ? "your solution" : "the optimized solution")} was {ratio:0.0}× faster.";
+        }
+        else verdict = "Only part of the comparison could be timed (see the per-case details).";
+
+        Growth gy = GrowthCurve.Parse(Advice?.Time), gr = GrowthCurve.Parse(Reference.TimeComplexity);
+        string why = (yours.Ops, reference.Ops) switch
+        {
+            (long oa, long ob) when oa > ob * 1.5 => $"Your solution did {oa / (double)Math.Max(1, ob):0.0}× as many operations on these inputs. " + GrowthNote(gy, gr),
+            (long oa, long ob) when ob > oa * 1.5 => $"The optimized solution did more operations on these tiny inputs ({ob:N0} vs {oa:N0}): a better Big-O pays off as inputs grow, not always on small ones. Try Complexity scaling. " + GrowthNote(gy, gr),
+            _ => "Both did similar amounts of work on these inputs. " + GrowthNote(gy, gr),
+        };
+        string method = $"Measured in {r.Runtime}: uninstrumented builds, {BenchExecution.RaceSamples} interleaved samples after warm-up, median time per call. "
+            + "Compilation, runtime download, tracing and animation are excluded; operations come from a separate counting run. "
+            + $"Browser timer resolution ≈ {noise:0.###} ms (calls are repeated so each sample spans well over that). Timings vary between runs and devices; a lower Big-O is not always faster on small inputs.";
+        return new(yours, reference, inputs.Count, faster, verdict, why, method, [.. inputs.Select((x, i) => new CaseRow(x.Label, a[i], b[i]))]);
+    }
+
+    private static string GrowthNote(Growth yours, Growth reference) =>
+        yours != reference && yours != AlgoSharp.Playground.Execution.Growth.Unknown && reference != AlgoSharp.Playground.Execution.Growth.Unknown
+            ? $"Big-O predicts {GrowthCurve.Label(yours)} versus {GrowthCurve.Label(reference)}: the gap should widen as the input grows."
+            : "Big-O describes how work grows with input size; small inputs mostly show constant costs.";
+
+    // ------------------------------------------------------------------ scaling
+
+    private async Task RunScaling()
+    {
+        if (busy || Scaling is not { } spec) return;
+        busy = true; busyWhat = "scaling"; error = null; scalingNote = null; points.Clear();
+        try
+        {
+            using var lease = RunQuotas.TryAcquire(AccountId, out string? limited);
+            if (lease is null) { error = limited; return; }
+            var pair = await CompileBoth();
+            if (pair is not { } p) return;
+            bool yoursStopped = false, refStopped = false;
+            foreach (int n in spec.Sizes.Where(sizes.Contains).Order())
+            {
+                busyN = n;
+                StateHasChanged();
+                var input = BenchExecution.Input(Problem, $"n = {n}", spec.For(n, scenario));
+                var response = await Measure(p.Yours, p.Ref, [input], BenchExecution.ScalingMaxOps, BenchExecution.ScalingSamples);
+                if (response is null) { scalingNote = $"Stopped at n = {n:N0}."; break; }
+                var a = Summarize(response.Solutions[0].Cases, [input]);
+                var b = Summarize(response.Solutions[1].Cases, [input]);
+                points.Add(new Point(n, a, b));
+                yoursStopped |= a.Limited; refStopped |= b.Limited;
+                if (yoursStopped && refStopped) { scalingNote = "Both solutions passed the operation limit; larger sizes were skipped."; break; }
+            }
+            if (yoursStopped && scalingNote is null)
+                scalingNote = $"“stopped” means the solution needed more than {BenchExecution.ScalingMaxOps:N0} operations at that size, so it wasn't timed: a safety limit that keeps measurements quick.";
+            Log.LogInformation("audit event=scaling outcome=measured sizes={Sizes} account={Account}", points.Count, AccountId);
+        }
+        finally { busy = false; busyN = 0; }
+    }
+
+    private string ScalingSummary()
+    {
+        var valid = points.Where(p => p.Yours.Ops is not null && p.Ref.Ops is not null).ToList();
+        string trend = "";
+        if (valid.Count >= 2)
+        {
+            var (first, last) = (valid[0], valid[^1]);
+            double sizeX = (double)last.N / first.N;
+            double ya = (double)last.Yours.Ops!.Value / Math.Max(1, first.Yours.Ops!.Value), yb = (double)last.Ref.Ops!.Value / Math.Max(1, first.Ref.Ops!.Value);
+            trend = $"From n = {first.N:N0} to n = {last.N:N0} ({sizeX:0}× larger), your operations grew {ya:0.#}× and the optimized solution's {yb:0.#}×. ";
+        }
+        return trend + "Operation counts are exact and depend only on the input; times are measured and include the browser's constant costs, so they line up with Big-O mainly at larger sizes.";
+    }
+
+    // ------------------------------------------------------------------ chart (SVG, log-log)
+
+    private RenderFragment Chart() => builder =>
+    {
+        const double W = 640, H = 240, L = 58, R = 16, T = 14, B = 34;
+        var series = new List<(string Name, string Css, List<(int N, double V)> Pts, Growth G, bool Theory)>();
+        List<(int, double)> Pick(Func<Point, Side> side) =>
+            [.. points.Select(p => (p.N, side(p))).Where(x => !x.Item2.Limited).Select(x => (x.N, chartOps ? (double?)x.Item2.Ops : x.Item2.Time))
+                .Where(x => x.Item2 is > 0).Select(x => (x.N, x.Item2!.Value))];
+        var ya = Pick(p => p.Yours); var yb = Pick(p => p.Ref);
+        Growth ga = GrowthCurve.Parse(Advice?.Time), gb = GrowthCurve.Parse(Reference.TimeComplexity);
+        series.Add(("Your solution", "s-a", ya, ga, false));
+        series.Add(("Optimized", "s-b", yb, gb, false));
+        foreach (var (name, css, pts, g, _) in series.ToList())
+        {
+            if (g == AlgoSharp.Playground.Execution.Growth.Unknown || pts.Count == 0) continue;
+            var (n0, v0) = pts[0];
+            var theo = points.Select(p => (p.N, v0 * GrowthCurve.Value(g, p.N) / GrowthCurve.Value(g, n0))).Where(x => double.IsFinite(x.Item2) && x.Item2 > 0).ToList();
+            series.Add(($"{name}: {GrowthCurve.Label(g)} shape", css + " theory", theo, g, true));
+        }
+        var all = series.SelectMany(s => s.Pts.Select(p => p.V)).Where(v => v > 0).ToList();
+        if (all.Count == 0) return;
+        double lo = Math.Floor(Math.Log10(all.Min())), hi = Math.Ceiling(Math.Log10(all.Max()));
+        if (hi <= lo) hi = lo + 1;
+        var ns = points.Select(p => p.N).ToList();
+        double nlo = Math.Log10(ns.Min()), nhi = Math.Log10(ns.Max());
+        if (nhi <= nlo) nhi = nlo + 1;
+        double X(int n) => L + (Math.Log10(n) - nlo) / (nhi - nlo) * (W - L - R);
+        double Y(double v) => T + (1 - (Math.Log10(v) - lo) / (hi - lo)) * (H - T - B);
+        string F(double d) => d.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
+
+        int seq = 0;
+        builder.OpenElement(seq++, "svg");
+        builder.AddAttribute(seq++, "class", "race-chart");
+        builder.AddAttribute(seq++, "viewBox", $"0 0 {W} {H}");
+        builder.AddAttribute(seq++, "role", "img");
+        builder.AddAttribute(seq++, "aria-label", chartOps ? "Operations by input size" : "Execution time by input size");
+        for (double e = lo; e <= hi; e++)
+        {
+            builder.OpenElement(seq++, "line");
+            builder.AddAttribute(seq++, "class", "grid");
+            builder.AddAttribute(seq++, "x1", F(L)); builder.AddAttribute(seq++, "x2", F(W - R));
+            builder.AddAttribute(seq++, "y1", F(Y(Math.Pow(10, e)))); builder.AddAttribute(seq++, "y2", F(Y(Math.Pow(10, e))));
+            builder.CloseElement();
+            builder.OpenElement(seq++, "text");
+            builder.AddAttribute(seq++, "class", "axis");
+            builder.AddAttribute(seq++, "x", F(L - 6)); builder.AddAttribute(seq++, "y", F(Y(Math.Pow(10, e)) + 4));
+            builder.AddAttribute(seq++, "text-anchor", "end");
+            builder.AddContent(seq++, chartOps ? Compact(Math.Pow(10, e)) : Ms(Math.Pow(10, e)));
+            builder.CloseElement();
+        }
+        foreach (int n in ns)
+        {
+            builder.OpenElement(seq++, "text");
+            builder.AddAttribute(seq++, "class", "axis");
+            builder.AddAttribute(seq++, "x", F(X(n))); builder.AddAttribute(seq++, "y", F(H - 12));
+            builder.AddAttribute(seq++, "text-anchor", "middle");
+            builder.AddContent(seq++, "n=" + Compact(n));
+            builder.CloseElement();
+        }
+        foreach (var (name, css, pts, _, theory) in series)
+        {
+            if (pts.Count == 0) continue;
+            builder.OpenElement(seq++, "polyline");
+            builder.AddAttribute(seq++, "class", "line " + css);
+            builder.AddAttribute(seq++, "points", string.Join(" ", pts.Select(p => $"{F(X(p.N))},{F(Y(p.V))}")));
+            builder.OpenElement(seq++, "title"); builder.AddContent(seq++, name); builder.CloseElement();
+            builder.CloseElement();
+            if (theory) continue;
+            foreach (var (n, v) in pts)
+            {
+                builder.OpenElement(seq++, "circle");
+                builder.AddAttribute(seq++, "class", "dot " + css);
+                builder.AddAttribute(seq++, "cx", F(X(n))); builder.AddAttribute(seq++, "cy", F(Y(v))); builder.AddAttribute(seq++, "r", "4");
+                builder.OpenElement(seq++, "title"); builder.AddContent(seq++, $"{name}, n = {n:N0}: {(chartOps ? v.ToString("N0") : Ms(v))}"); builder.CloseElement();
+                builder.CloseElement();
+            }
+        }
+        builder.CloseElement();
+        builder.OpenElement(seq++, "div");
+        builder.AddAttribute(seq++, "class", "race-legend");
+        foreach (var (name, css, pts, _, theory) in series.Where(s => s.Pts.Count > 0))
+        {
+            builder.OpenElement(seq++, "span");
+            builder.AddAttribute(seq++, "class", "lg " + css);
+            builder.AddContent(seq++, (theory ? "┄ " : "● ") + name);
+            builder.CloseElement();
+        }
+        builder.CloseElement();
+    };
+
+    // ------------------------------------------------------------------ formatting
+
+    private static string Ms(double? ms) => ms switch
+    {
+        null => "—",
+        < 0.001 => $"{ms * 1_000_000:0.#} ns",
+        < 1 => $"{ms * 1000:0.##} µs",
+        < 1000 => $"{ms:0.##} ms",
+        _ => $"{ms / 1000:0.##} s",
+    };
+
+    private static string Num(long? n) => n is null ? "—" : n.Value.ToString("N0");
+
+    private static string Compact(double v) => v switch
+    {
+        >= 1e9 => $"{v / 1e9:0.#}B",
+        >= 1e6 => $"{v / 1e6:0.#}M",
+        >= 1e3 => $"{v / 1e3:0.#}k",
+        _ => v.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture),
+    };
+
+    private static string Cell(BenchMeasurement m) =>
+        m.ErrorType is not null ? $"{m.ErrorType}: {m.ErrorMessage}"
+        : m.Skipped is not null && m.MedianMs is null ? m.Skipped
+        : $"{Ms(m.MedianMs)} · {Num(m.Ops)} ops";
+}

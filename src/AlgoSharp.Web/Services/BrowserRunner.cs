@@ -53,6 +53,39 @@ public sealed class BrowserRunner(IJSRuntime js, SandboxOptions options, ILogger
         }
     }
 
+    /// <summary>Wall-clock limit for one benchmark job in the worker (the engine also stops sampling at its own budget).</summary>
+    public const int BenchTimeoutSeconds = 30;
+
+    /// <summary>
+    /// Algorithm race / scaling: the same isolated worker measures both solutions. Returns the validated response, or a
+    /// readable error. Nothing runs on the server.
+    /// </summary>
+    public async Task<(BenchResponse? Response, string? Error)> BenchAsync(BenchRequest request, CancellationToken ct = default)
+    {
+        string requestJson = JsonSerializer.Serialize(request, TraceJson.Options);
+        int timeoutMs = BenchTimeoutSeconds * 1000;
+        try
+        {
+            var mod = await ModuleAsync();
+            using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            cts.CancelAfter(TimeSpan.FromMilliseconds(StartupTimeoutMs + timeoutMs + 10_000));
+            var stream = await mod.InvokeAsync<IJSStreamReference>("bench", cts.Token, requestJson, timeoutMs, StartupTimeoutMs);
+            await using var data = await stream.OpenReadStreamAsync(options.MaxResponseBytes, cts.Token);
+            using var reader = new StreamReader(data);
+            string envelope = await reader.ReadToEndAsync(cts.Token);
+            return BenchExecution.Interpret(envelope, request, BenchTimeoutSeconds);
+        }
+        catch (OperationCanceledException)
+        {
+            return (null, "The browser didn't answer in time.");
+        }
+        catch (Exception ex) when (ex is JSException or InvalidOperationException or IOException)
+        {
+            log.LogWarning("Browser benchmark failed: {Type}: {Message}", ex.GetType().Name, ex.Message);
+            return (null, "The in-browser measurement failed: the result was missing or too large.");
+        }
+    }
+
     public async ValueTask DisposeAsync()
     {
         if (module is null) return;

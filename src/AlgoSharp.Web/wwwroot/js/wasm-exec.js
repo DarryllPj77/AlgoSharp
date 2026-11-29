@@ -50,7 +50,16 @@ export function prepare() {
  * Runs one RunRequest (JSON) in the worker. Resolves to a stream of
  * { status: 'ok' | 'timeout' | 'crashed' | 'unsupported' | 'startup', response?, error?, ms? }.
  */
-export async function run(requestJson, runTimeoutMs, startupTimeoutMs) {
+export function run(requestJson, runTimeoutMs, startupTimeoutMs) {
+    return execute('run', requestJson, runTimeoutMs, startupTimeoutMs);
+}
+
+/** Algorithm race / complexity scaling in the same isolated worker, with the same timeout and fresh-worker rules. */
+export function bench(requestJson, runTimeoutMs, startupTimeoutMs) {
+    return execute('bench', requestJson, runTimeoutMs, startupTimeoutMs);
+}
+
+async function execute(type, requestJson, runTimeoutMs, startupTimeoutMs) {
     if (!prepare()) return result({ status: 'unsupported', error: 'This browser does not support Web Workers and WebAssembly.' });
     const entry = current;
     try {
@@ -65,7 +74,7 @@ export async function run(requestJson, runTimeoutMs, startupTimeoutMs) {
         entry.worker.onmessage = e => { if (e.data?.type === 'result' && e.data.id === id) resolve(e.data); };
         entry.worker.onerror = e => { e.preventDefault?.(); reject(new Error(e.message || 'crashed')); };
     });
-    entry.worker.postMessage({ type: 'run', id, request: requestJson });
+    entry.worker.postMessage({ type, id, request: requestJson });
     try {
         const data = await withTimeout(outcome, runTimeoutMs, () => retire(entry));
         if (data.error) return result({ status: 'crashed', error: data.error });
