@@ -63,6 +63,12 @@ public sealed record UserProblem
     public List<UserTest> Tests { get; init; } = [];
     public ProblemMode Mode { get; init; } = ProblemMode.Practice;
 
+    /// <summary>
+    /// Optional optimized reference solutions (hidden in Solve It until the learner reveals them). Imported ones are
+    /// always unverified until they pass this problem's verified tests in a graded run. Absent in older data.
+    /// </summary>
+    public List<OptimizedSolution>? OptimizedSolutions { get; init; }
+
     /// <summary>"text" or "algosharp-json".</summary>
     public string Source { get; init; } = "text";
 }

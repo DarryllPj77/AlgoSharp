@@ -101,6 +101,7 @@ public static class UserProblemAdapter
         {
             Difficulty = p.Difficulty ?? "Unrated",
             Checker = Check,
+            Optimized = p.OptimizedSolutions ?? [],
         };
         return new(problem, mode, true, explanation);
     }
@@ -125,6 +126,7 @@ public static class UserProblemAdapter
         {
             Difficulty = p.Difficulty ?? "Unrated",
             Checker = (_, _) => new(false, "Ran your program. Practice mode has no automatic grading; compare the console output with the examples.", null, Graded: false),
+            Optimized = p.OptimizedSolutions ?? [],
         };
     }
 

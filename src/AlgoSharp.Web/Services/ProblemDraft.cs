@@ -1,3 +1,4 @@
+using AlgoSharp.Playground;
 using AlgoSharp.Playground.Library;
 
 namespace AlgoSharp.Web.Services;
@@ -17,6 +18,18 @@ public sealed class ProblemDraft
         public List<string> Args { get; set; } = [];
         public string Expected { get; set; } = "";
         public bool Verified { get; set; }
+    }
+
+    public sealed class OptimizedRow
+    {
+        public string Approach { get; set; } = "";
+        public string Code { get; set; } = "";
+        public string TimeComplexity { get; set; } = "";
+        public string SpaceComplexity { get; set; } = "";
+        public string Explanation { get; set; } = "";
+        public string TradeOffs { get; set; } = "";
+        /// <summary>The stored solution; its verification survives only if the code is unchanged.</summary>
+        public OptimizedSolution? Original { get; set; }
     }
 
     public UserProblem Original { get; private set; } = new();
@@ -40,6 +53,7 @@ public sealed class ProblemDraft
     public string StarterCode { get; set; } = "";
     public List<TestRow> Tests { get; set; } = [];
     public ProblemMode Mode { get; set; }
+    public List<OptimizedRow> Optimized { get; set; } = [];
 
     public static ProblemDraft From(UserProblem p, IEnumerable<ImportIssue>? issues = null) => new()
     {
@@ -62,6 +76,11 @@ public sealed class ProblemDraft
         StarterCode = p.StarterCode ?? "",
         Tests = [.. p.Tests.Select(t => new TestRow { Args = [.. t.Args], Expected = t.Expected, Verified = t.Verified })],
         Mode = p.Mode,
+        Optimized = [.. (p.OptimizedSolutions ?? []).Select(o => new OptimizedRow
+        {
+            Approach = o.Approach, Code = o.Code, TimeComplexity = o.TimeComplexity, SpaceComplexity = o.SpaceComplexity,
+            Explanation = o.Explanation, TradeOffs = o.TradeOffs ?? "", Original = o,
+        })],
     };
 
     public UserProblem ToProblem()
@@ -87,6 +106,23 @@ public sealed class ProblemDraft
             StarterCode = N(StarterCode),
             Tests = [.. Tests.Select(t => new UserTest { Args = [.. t.Args.Select(a => a.Trim())], Expected = t.Expected.Trim(), Verified = t.Verified })],
             Mode = Mode,
+            OptimizedSolutions = Optimized.Count == 0 ? (Original.OptimizedSolutions is null ? null : []) : [.. Optimized
+                .Where(o => o.Code.Trim().Length > 0)
+                .Select(o =>
+                {
+                    bool unchanged = o.Original is not null && o.Original.Code.Trim() == o.Code.Trim();
+                    return new OptimizedSolution
+                    {
+                        Approach = o.Approach.Trim() is { Length: > 0 } a ? a : "Reference solution",
+                        Code = o.Code.Trim(),
+                        TimeComplexity = o.TimeComplexity.Trim(),
+                        SpaceComplexity = o.SpaceComplexity.Trim(),
+                        Explanation = o.Explanation.Trim(),
+                        TradeOffs = N(o.TradeOffs),
+                        Verified = unchanged && o.Original!.Verified,
+                        VerificationNote = unchanged ? o.Original!.VerificationNote : "Edited, not verified yet. It becomes verified after it passes this problem's verified tests (Challenge mode).",
+                    };
+                })],
             Revision = Original.Revision + 1,
         };
     }

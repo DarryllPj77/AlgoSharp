@@ -42,6 +42,9 @@ public sealed record PlaygroundProblem(
 {
     public string Difficulty { get; init; } = "Easy";
 
+    /// <summary>Optimized reference solutions to reveal and compare (built-in ones from <see cref="OptimizedCatalog"/>).</summary>
+    public IReadOnlyList<OptimizedSolution> Optimized { get; init; } = OptimizedCatalog.For(Slug);
+
     /// <summary>Optional extra input rule (e.g. "nums must be sorted"); returns an error message or null.</summary>
     public Func<JsonElement[], string?>? Validate { get; init; }
 

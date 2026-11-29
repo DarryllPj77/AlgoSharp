@@ -117,7 +117,7 @@ else
                         <a class="btn btn-sm btn-ghost" href="/problems/mine/@Id/edit">Edit</a>
                     }
                     <button class="btn btn-sm btn-ghost" @onclick="ResetCode"><Icon Name="reset" /> Starter code</button>
-                    <button class="btn btn-accent" disabled="@(running || status?.Available != true)" @onclick="Visualize">
+                    <button class="btn btn-accent" disabled="@(running || status?.Available != true || onReference && (Reference is null || !revealed))" @onclick="Visualize">
                         <Icon Name="play" /> @(running ? "Running…" : "Run & visualize")
                     </button>
                     }
@@ -194,16 +194,84 @@ else
                 @if (signedIn)
                 {
                 <div class="box-card lab-editor-card">
-                    <header><Icon Name="code" /> Solution.cs <span class="muted">C# · your own names and style</span></header>
-                    <div class="lab-editor" @ref="editorHost"></div>
+                    <header class="editor-tabs" role="tablist" aria-label="Code files">
+                        <button role="tab" class="etab @(onReference ? "" : "on")" aria-selected="@(onReference ? "false" : "true")" disabled="@running" @onclick="() => ShowTab(false)">
+                            <Icon Name="code" /> Solution.cs
+                        </button>
+                        <button role="tab" class="etab @(onReference ? "on" : "")" aria-selected="@(onReference ? "true" : "false")" disabled="@running" @onclick="() => ShowTab(true)">
+                            <Icon Name="bolt" /> OptimizedBestSolution.cs
+                            @if (Reference is null) { <span class="badge">none</span> }
+                            else if (!revealed) { <span class="badge">hidden</span> }
+                            else if (!Reference.Verified) { <span class="badge warn">unverified</span> }
+                        </button>
+                        <span class="muted">@(onReference ? "read-only reference" : "C# · your own names and style")</span>
+                    </header>
+                    <div class="lab-editor-wrap">
+                        <div class="lab-editor" @ref="editorHost"></div>
+                        @if (onReference && (Reference is null || !revealed))
+                        {
+                            <div class="ref-gate">
+                                @if (Reference is null)
+                                {
+                                    <h3>No optimized reference for this problem yet</h3>
+                                    <p>@(userProblem is null
+                                        ? "AlgoSharp doesn't have a verified reference solution for this problem."
+                                        : "This problem has no optimized solution. You can add one in Edit (it stays unverified until it passes this problem's verified tests).")</p>
+                                }
+                                else
+                                {
+                                    <h3>Try it yourself first</h3>
+                                    <ol>
+                                        <li>Solve it your way in <b>Solution.cs</b> and run it.</li>
+                                        <li>Stuck? Reveal a hint in the Learning assistant (@Math.Min(hintsShown, problem.Hints.Count) of @problem.Hints.Count shown).</li>
+                                        <li>Read what the assistant says about your approach.</li>
+                                        <li>Then reveal the optimized solution, run it on the same test cases and compare.</li>
+                                    </ol>
+                                    @if (!Reference.Verified)
+                                    {
+                                        <p class="field-hint warn-text">This reference came with an imported problem and hasn't been verified yet.</p>
+                                    }
+                                    <button class="btn btn-accent" @onclick="RevealReference"><Icon Name="bolt" /> Reveal optimized solution</button>
+                                    <p class="field-hint">Your code in Solution.cs is never changed.</p>
+                                }
+                            </div>
+                        }
+                    </div>
                     @if (editorError is not null)
                     {
                         <p class="field-error" style="padding:10px 16px">@editorError</p>
                     }
                 </div>
 
+                @if (onReference && revealed && Reference is { } refSol)
+                {
+                    <div class="box-card ref-card">
+                        <header><Icon Name="bolt" /> @refSol.Approach <span class="badge @(refSol.Verified ? "ok" : "warn")">@(refSol.Verified ? "verified" : "unverified")</span></header>
+                        <div class="body">
+                            <p class="assist-cx">Time <code>@refSol.TimeComplexity</code> · Space <code>@refSol.SpaceComplexity</code></p>
+                            <p>@refSol.Explanation</p>
+                            @if (refSol.TradeOffs is { Length: > 0 } trade)
+                            {
+                                <p class="field-hint"><b>Trade-offs.</b> @trade</p>
+                            }
+                            @if (refSol.VerificationNote is { Length: > 0 } vnote)
+                            {
+                                <p class="field-hint">@vnote</p>
+                            }
+                            @if (problem.Optimized.Count > 1)
+                            {
+                                <label class="field-hint">Approach
+                                    <select value="@refIndex" @onchange="e => ChooseReference(e.Value)">
+                                        @for (int k = 0; k < problem.Optimized.Count; k++) { <option value="@k">@problem.Optimized[k].Approach</option> }
+                                    </select>
+                                </label>
+                            }
+                        </div>
+                    </div>
+                }
+
                 <div class="box-card">
-                    <header><Icon Name="info" /> Compiler <span class="muted">@(compile is null ? "" : compile.Errors.Any() ? $"{compile.Errors.Count()} error(s)" : "no errors")</span></header>
+                    <header><Icon Name="info" /> Compiler · Solution.cs <span class="muted">@(compile is null ? "" : compile.Errors.Any() ? $"{compile.Errors.Count()} error(s)" : "no errors")</span></header>
                     <div class="body diag-list">
                         @if (checkNotice is not null)
                         {
@@ -385,8 +453,16 @@ else
                 {
                     <div class="lab-placeholder">
                         <Icon Name="play" />
+                        @if (onReference)
+                        {
+                            <h2>Run the optimized solution</h2>
+                            <p>Press <b>Run &amp; visualize</b> to run OptimizedBestSolution.cs on the same test cases as your code. It gets its own trace and playback, so your run stays as it was on the Solution.cs tab.</p>
+                        }
+                        else
+                        {
                         <h2>Solve it your way, then watch it run</h2>
                         <p>Write any correct C# you like. Press <b>Run &amp; visualize</b>: your code runs in the sandbox against the test cases below, and every line it executes, condition it checks, and array, list or tree it touches is recorded so you can step through it, forwards and backwards.</p>
+                        }
                     </div>
                 }
             </section>
@@ -491,6 +567,40 @@ else
                             <button class="btn btn-sm btn-ghost" @onclick="() => hintsShown++">Show hint @(hintsShown + 1) of @problem.Hints.Count</button>
                         }
                     </div>
+                    <div class="compare">
+                        @if (Reference is null)
+                        {
+                            <p class="field-hint">No optimized reference solution is available for this problem.</p>
+                        }
+                        else if (!revealed)
+                        {
+                            <p class="field-hint">Tried it yourself? Compare with an optimized reference solution.</p>
+                            <button class="btn btn-sm" @onclick="RevealReference"><Icon Name="bolt" /> Reveal optimized solution</button>
+                        }
+                        else
+                        {
+                            <table class="compare-table">
+                                <thead><tr><th></th><th>Your approach</th><th>Optimized@(Reference.Verified ? "" : " (unverified)")</th></tr></thead>
+                                <tbody>
+                                    <tr><th>Approach</th><td>@(advice?.Approach ?? "—")</td><td>@Reference.Approach</td></tr>
+                                    <tr><th>Time</th><td><code>@(advice?.Time ?? "—")</code></td><td><code>@Reference.TimeComplexity</code></td></tr>
+                                    <tr><th>Space</th><td><code>@(advice?.Space ?? "—")</code></td><td><code>@Reference.SpaceComplexity</code></td></tr>
+                                    @foreach (var m in Measured())
+                                    {
+                                        <tr class="measured"><th>@m.Label</th><td>@m.Yours steps · @m.YourChecks checks</td><td>@m.Ref steps · @m.RefChecks checks</td></tr>
+                                    }
+                                </tbody>
+                            </table>
+                            <p class="field-hint">
+                                @(advice is null ? "Your approach is described once your code compiles." : $"Your complexity is AlgoSharp's estimate from your code ({advice.Confidence}).")
+                                @(Measured().Any() ? " Steps and condition checks were recorded from both runs on the same inputs." : " Run both tabs on the same test cases to compare recorded steps.")
+                            </p>
+                            @if (!onReference)
+                            {
+                                <button class="btn btn-sm btn-ghost" @onclick="() => ShowTab(true)">Open OptimizedBestSolution.cs</button>
+                            }
+                        }
+                    </div>
                 </div>
             </div>
         </div>
@@ -573,7 +683,7 @@ else
     private string navScope = "";
 
     /// <summary>True when the latest run had graded cases and all of them passed.</summary>
-    private bool AllPassed => run is { } r && r.Cases.Any(c => c.Verdict?.Graded == true) && r.Cases.Where(c => c.Verdict?.Graded == true).All(c => c.Verdict!.Passed);
+    private bool AllPassed => userTab.Run is { } r && r.Cases.Any(c => c.Verdict?.Graded == true) && r.Cases.Where(c => c.Verdict?.Graded == true).All(c => c.Verdict!.Passed);
 
     private bool InBrowser => Executor is BrowserModeExecutor;
     private readonly CancellationTokenSource life = new(); // cancels queued or running compiles when the page goes away
@@ -582,16 +692,32 @@ else
     private ProblemStatus Status => progress?.Status ?? ProblemStatus.NotStarted;
     private string StatusLabel => Status switch { ProblemStatus.InProgress => "In progress", ProblemStatus.Solved => "Solved", _ => "Not started" };
 
-    private readonly Player player = new();
+    /// <summary>Run, selected case and playback of one editor tab. Switching tabs never touches the other tab's state.</summary>
+    private sealed class TabState
+    {
+        public PlaygroundRun? Run;
+        public int Selected;
+        public List<PlaygroundCase>? Cases; // the inputs this run used, to compare like with like
+        public readonly Player Player = new();
+    }
+
+    private readonly TabState userTab = new(), refTab = new();
+    private bool onReference;   // OptimizedBestSolution.cs tab is showing
+    private bool revealed;      // the learner chose to reveal the reference (remembered per problem in this browser)
+    private bool revealPending; // read that choice after the first interactive render
+    private int refIndex;
+    private TabState Active => onReference ? refTab : userTab;
+    private PlaygroundRun? run { get => Active.Run; set => Active.Run = value; }
+    private int selected { get => Active.Selected; set => Active.Selected = value; }
+    private Player player => Active.Player;
+    private OptimizedSolution? Reference => problem?.Optimized is { Count: > 0 } o ? o[Math.Min(refIndex, o.Count - 1)] : null;
     private readonly Random rng = new();
     private PlaygroundProblem? problem;
     private List<PlaygroundCase> cases = [];
     private readonly Dictionary<string, string> newArgs = [];
     private CompileResult? compile;
-    private PlaygroundRun? run;
     private Advice? advice;
     private SandboxStatus? status;
-    private int selected;
     private bool running;
     private int hintsShown;
     private string? caseError;
@@ -609,16 +735,163 @@ else
 
     private TraceFrame? Frame => Selected is { Frames.Count: > 0 } o ? o.Frames[Math.Min(player.Index, o.Frames.Count - 1)] : null;
 
-    private StepSounds? stepSounds;
-
     protected override void OnInitialized()
     {
-        stepSounds = new StepSounds(Sound);
-        player.Changed += () => _ = InvokeAsync(() =>
+        foreach (var tab in new[] { userTab, refTab })
         {
-            stepSounds.OnChanged(player, _ => CaseCue(Selected));
-            StateHasChanged();
-        });
+            var sounds = new StepSounds(Sound); // separate per tab, so switching never sounds like a step
+            tab.Player.Changed += () => _ = InvokeAsync(() =>
+            {
+                if (tab != Active) return;
+                sounds.OnChanged(tab.Player, _ => CaseCue(Selected));
+                StateHasChanged();
+            });
+        }
+    }
+
+    /// <summary>A new problem: both tabs start empty, on Solution.cs.</summary>
+    private void ResetTabs()
+    {
+        foreach (var tab in new[] { userTab, refTab })
+        {
+            tab.Run = null;
+            tab.Selected = 0;
+            tab.Cases = null;
+            tab.Player.Load([], false);
+        }
+        onReference = false;
+        refIndex = 0;
+        revealed = false;
+        highlighted = (-1, -1, -1);
+    }
+
+    private async Task LoadRevealedAsync()
+    {
+        if (problem is null || !signedIn) return;
+        revealed = await Library.PrefAsync("reveal:" + problem.Slug) == "1";
+        if (editor is not null)
+        {
+            try { await editor.InvokeVoidAsync("showUser"); } catch (JSDisconnectedException) { }
+        }
+    }
+
+    private async Task ShowTab(bool reference)
+    {
+        if (running || onReference == reference) return;
+        Active.Player.Pause(); // the tab being left keeps its position, paused
+        onReference = reference;
+        highlighted = (-1, -1, -1);
+        await SyncEditorTab();
+    }
+
+    private async Task SyncEditorTab()
+    {
+        if (editor is null) return;
+        try
+        {
+            if (onReference && revealed && Reference is { } r) await editor.InvokeVoidAsync("showReference", r.Code);
+            else await editor.InvokeVoidAsync("showUser");
+        }
+        catch (JSDisconnectedException) { }
+    }
+
+    private async Task RevealReference()
+    {
+        if (problem is null || Reference is null) return;
+        revealed = true;
+        await Library.SetPrefAsync("reveal:" + problem.Slug, "1");
+        if (!onReference) await ShowTab(true);
+        else await SyncEditorTab();
+    }
+
+    private async Task ChooseReference(object? value)
+    {
+        if (!int.TryParse(value?.ToString(), out int k) || problem is null || k < 0 || k >= problem.Optimized.Count || k == refIndex) return;
+        refIndex = k;
+        refTab.Run = null;
+        refTab.Cases = null;
+        refTab.Player.Load([], false);
+        await SyncEditorTab();
+    }
+
+    /// <summary>Per-case steps and condition checks from both tabs' runs, only when both ran the same inputs.</summary>
+    private IEnumerable<(string Label, int Yours, int YourChecks, int Ref, int RefChecks)> Measured()
+    {
+        if (userTab.Run is not { Cases.Count: > 0 } u || refTab.Run is not { Cases.Count: > 0 } r) yield break;
+        if (userTab.Cases is null || refTab.Cases is null || userTab.Cases.Count != refTab.Cases.Count
+            || !userTab.Cases.Zip(refTab.Cases).All(p => p.First.Args.SequenceEqual(p.Second.Args))) yield break;
+        static int Checks(CaseOutcome c) => c.Result?.Events.Count(e => e.Kind == AlgoSharp.Tracing.TraceEventKind.Condition) ?? 0;
+        for (int i = 0; i < Math.Min(u.Cases.Count, r.Cases.Count); i++)
+        {
+            if (u.Cases[i].Result is null || r.Cases[i].Result is null) continue;
+            yield return (u.Cases[i].Case.Label, u.Cases[i].Frames.Count, Checks(u.Cases[i]), r.Cases[i].Frames.Count, Checks(r.Cases[i]));
+        }
+    }
+
+    /// <summary>
+    /// Runs the revealed reference on the same test cases as the user's code, into the reference tab's own state.
+    /// Never touches the user's draft, diagnostics or solved status. An imported reference becomes verified when it
+    /// passes every verified test in a graded (Challenge mode) run.
+    /// </summary>
+    private async Task RunReference()
+    {
+        if (Reference is not { } sol || problem is null || running || !revealed) return;
+        running = true;
+        refTab.Player.Load([], false);
+        _ = Sound.PlayAsync(SoundCues.Start);
+        StateHasChanged();
+        try
+        {
+            using var lease = RunQuotas.TryAcquire(accountId!, out string? limited);
+            if (lease is null)
+            {
+                refTab.Run = new PlaygroundRun(new CompileResult(false, [], null, null, null, null), limited, [], null) { Rejected = GateStatus.Cooldown };
+                _ = Sound.PlayAsync(SoundCues.Fail);
+                return;
+            }
+            var inputs = cases.ToList();
+            string caller = Executor is RemoteExecutor remote ? remote.CallerFor(accountId!) : accountId!;
+            var result = InBrowser
+                ? await Service.RunWithAsync(problem, sol.Code, inputs, Browser.RunAsync, accountId, life.Token)
+                : await Service.RunAsync(problem, sol.Code, inputs, caller, life.Token);
+            Log.LogInformation("audit event=run-reference outcome={Outcome} account={Account}",
+                result.Rejected is { } why ? "rejected-" + why.ToString().ToLowerInvariant() : result.ExecutionError is null ? "executed" : "not-executed", accountId);
+            refTab.Run = result;
+            refTab.Cases = inputs;
+            if (result.Rejected is not null)
+            {
+                _ = Sound.PlayAsync(SoundCues.Fail);
+                return;
+            }
+            refTab.Selected = Math.Max(0, result.Cases.ToList().FindIndex(c => c.Verdict?.Passed != true));
+            if (onReference)
+            {
+                if (Selected is not { Frames.Count: > 1 }) _ = Sound.PlayAsync(RunCue(result));
+                LoadCase(autoplay: true);
+            }
+            await VerifyImportedReferenceAsync(sol, result);
+        }
+        finally
+        {
+            running = false;
+        }
+    }
+
+    private async Task VerifyImportedReferenceAsync(OptimizedSolution sol, PlaygroundRun result)
+    {
+        if (userProblem is null || sol.Verified || setup?.EffectiveMode != ProblemMode.Challenge || problem is null) return;
+        var graded = result.Cases.Where(c => c.Verdict?.Graded == true).ToList();
+        if (graded.Count == 0 || !graded.All(c => c.Verdict!.Passed) || result.Cases.Any(c => c.Result is { Completed: false })) return;
+        var list = (userProblem.OptimizedSolutions ?? []).ToList();
+        int at = list.FindIndex(o => o.Code == sol.Code);
+        if (at < 0) return;
+        var verified = sol with { Verified = true, VerificationNote = $"Verified {DateTime.Now:d MMM yyyy}: passed all {graded.Count} verified test(s) of this problem." };
+        list[at] = verified;
+        var updated = userProblem with { OptimizedSolutions = list, UpdatedAt = DateTimeOffset.UtcNow };
+        var saved = await Library.SaveProblemAsync(updated);
+        if (!saved.Ok) return;
+        userProblem = updated;
+        problem = problem with { Optimized = list };
     }
 
     protected override async Task OnParametersSetAsync()
@@ -671,8 +944,7 @@ else
                 editor = null;
             }
             problem = null;
-            run = null;
-            player.Load([], false);
+            ResetTabs();
             pendingUserLoad = true;
             return;
         }
@@ -687,11 +959,11 @@ else
             prevLink = at > 0 ? new($"/problems/{all[at - 1].Slug}", all[at - 1].Title) : null;
             nextLink = at + 1 < all.Count ? new($"/problems/{all[at + 1].Slug}", all[at + 1].Title) : null;
         }
-        run = null;
+        ResetTabs();
         hintsShown = 0;
         caseError = null;
-        player.Load([], false);
         if (problem is null) return;
+        revealPending = true;
         cases = [.. problem.DefaultCases];
         newArgs.Clear();
         foreach (var p in problem.Params) newArgs[p.Name] = p.Placeholder;
@@ -709,6 +981,13 @@ else
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (!signedIn) return; // no editor, no IndexedDB access for anonymous visitors
+        if (revealPending)
+        {
+            // Browser storage is only reachable once interactive (never during prerendering).
+            revealPending = false;
+            await LoadRevealedAsync();
+            StateHasChanged();
+        }
         if (pendingUserLoad)
         {
             pendingUserLoad = false;
@@ -784,7 +1063,8 @@ else
         draftState = string.IsNullOrEmpty(progress.Draft) ? "" : "Draft restored";
         compile = null;
         await RecheckAsync();
-        run = null;
+        ResetTabs();
+        await LoadRevealedAsync(); // runs from OnAfterRenderAsync (user problems load there), so storage is reachable
         hintsShown = 0;
         if (editor is not null)
         {
@@ -821,7 +1101,7 @@ else
     /// <summary>Explains the code's approach as soon as it compiles; a run adds measured observations.</summary>
     private void RefreshAdvice()
     {
-        if (run is not null && run.Compile == compile) return;
+        if (userTab.Run is not null && userTab.Run.Compile == compile) return;
         advice = compile is { Success: true, Tree: not null, MethodName: not null } c && problem is not null
             ? CodeAdvisor.Analyze(c.Tree, c.MethodName, [], problem.Hints.Count)
             : null;
@@ -855,6 +1135,11 @@ else
         // Signing in never bypasses the sandbox: code runs only in the configured sandbox (Docker, the remote
         // executor, or this visitor's own WebAssembly worker), never in this process.
         if (!signedIn || problem is null || running) return;
+        if (onReference)
+        {
+            await RunReference();
+            return;
+        }
         running = true;
         player.Load([], false);
         _ = Sound.PlayAsync(SoundCues.Start);
@@ -884,6 +1169,7 @@ else
                 _ = Sound.PlayAsync(SoundCues.Fail);
                 return;
             }
+            userTab.Cases = [.. cases];
             compile = run.Compile;
             advice = run.Advice;
             await PushMarkers();

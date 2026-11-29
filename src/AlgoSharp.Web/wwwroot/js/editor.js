@@ -24,9 +24,11 @@ function themeName() {
 
 export async function create(element, code, dotnet) {
     const monaco = await loadMonaco();
+    // The user's model is created explicitly: a model the editor creates itself (from `value`) is disposed by
+    // Monaco as soon as the editor switches to another model, which would lose the user's code.
+    const userModel = monaco.editor.createModel(code, "csharp");
     const editor = monaco.editor.create(element, {
-        value: code,
-        language: "csharp",
+        model: userModel,
         theme: themeName(),
         automaticLayout: true,
         minimap: { enabled: false },
@@ -39,18 +41,38 @@ export async function create(element, code, dotnet) {
         glyphMargin: true,
         padding: { top: 10 },
     });
+    // Two models: the learner's own code (editable, checked as they type) and a read-only reference.
+    // Switching tabs swaps the model, so the user's code, undo history and scroll position are never touched.
+    let referenceModel = null;
+    const viewStates = new Map();
     let decorations = editor.createDecorationsCollection([]);
     let timer = null;
     editor.onDidChangeModelContent(() => {
+        if (editor.getModel() !== userModel) return; // the reference is read-only; never triggers a check
         clearTimeout(timer);
         timer = setTimeout(() => dotnet.invokeMethodAsync("OnCodeChanged"), 600);
     });
+    const show = (model, readOnly) => {
+        if (editor.getModel() === model) return;
+        viewStates.set(editor.getModel(), editor.saveViewState());
+        editor.setModel(model);
+        editor.updateOptions({ readOnly });
+        const state = viewStates.get(model);
+        if (state) editor.restoreViewState(state);
+        decorations.clear();
+    };
     const observer = new MutationObserver(() => monaco.editor.setTheme(themeName()));
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 
     return {
-        getValue: () => editor.getValue(),
-        setValue: (value) => editor.setValue(value),
+        getValue: () => userModel.getValue(),
+        setValue: (value) => userModel.setValue(value),
+        showReference: (code) => {
+            if (!referenceModel) referenceModel = monaco.editor.createModel(code, "csharp");
+            else if (referenceModel.getValue() !== code) referenceModel.setValue(code);
+            show(referenceModel, true);
+        },
+        showUser: () => show(userModel, false),
         highlight: (line, kind) => {
             if (!line) { decorations.clear(); return; }
             decorations.set([{
@@ -64,12 +86,12 @@ export async function create(element, code, dotnet) {
             editor.revealLineInCenterIfOutsideViewport(line);
         },
         setMarkers: (markers) => {
-            monaco.editor.setModelMarkers(editor.getModel(), "algosharp", markers.map(m => ({
+            monaco.editor.setModelMarkers(userModel, "algosharp", markers.map(m => ({
                 startLineNumber: m.line, startColumn: m.column, endLineNumber: m.line, endColumn: m.column + 1000,
                 message: m.message, severity: m.severity === "error" ? monaco.MarkerSeverity.Error : monaco.MarkerSeverity.Warning,
             })));
         },
         reveal: (line) => { editor.revealLineInCenter(line); editor.setPosition({ lineNumber: line, column: 1 }); editor.focus(); },
-        dispose: () => { observer.disconnect(); editor.dispose(); },
+        dispose: () => { observer.disconnect(); editor.dispose(); referenceModel?.dispose(); userModel.dispose(); },
     };
 }

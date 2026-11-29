@@ -164,6 +164,8 @@ public static partial class ProblemImporter
             }
         }
 
+        var optimized = ReadOptimized(p, path, issues);
+
         var problem = new UserProblem
         {
             Title = title.Trim(),
@@ -181,9 +183,45 @@ public static partial class ProblemImporter
             Signature = sig?.Display is { } s ? "public " + s : signature,
             StarterCode = Str(p, "starterCode", $"{path}.starterCode", issues),
             Tests = tests,
+            OptimizedSolutions = optimized.Count > 0 ? optimized : null,
             Source = "algosharp-json",
         };
         return new(problem, issues);
+    }
+
+    /// <summary>Optional optimized solutions. Imported ones are never trusted as verified, whatever the JSON says.</summary>
+    private static List<OptimizedSolution> ReadOptimized(JsonElement p, string path, List<ImportIssue> issues)
+    {
+        var list = new List<OptimizedSolution>();
+        if (!p.TryGetProperty("optimizedSolutions", out var arr) || arr.ValueKind == JsonValueKind.Null) return list;
+        if (arr.ValueKind != JsonValueKind.Array) { issues.Add(new($"{path}.optimizedSolutions", "must be an array.", false)); return list; }
+        int i = 0;
+        foreach (var o in arr.EnumerateArray())
+        {
+            string op = $"{path}.optimizedSolutions[{i++}]";
+            if (o.ValueKind != JsonValueKind.Object) { issues.Add(new(op, "must be an object.", false)); continue; }
+            foreach (var prop in o.EnumerateObject())
+            {
+                if (!ImportSchema.OptimizedSolutionFields.Any(f => f.Name == prop.Name)) issues.Add(new($"{op}.{prop.Name}", "Unknown field, ignored.", false));
+            }
+            string? code = Str(o, "code", $"{op}.code", issues);
+            if (string.IsNullOrWhiteSpace(code)) { issues.Add(new($"{op}.code", "is required; this solution was skipped.", false)); continue; }
+            if (code.Length > Compilation.CodeCompiler.MaxSourceLength) { issues.Add(new($"{op}.code", "is too long; this solution was skipped.", false)); continue; }
+            if (o.TryGetProperty("verified", out var v) && v.ValueKind == JsonValueKind.True)
+                issues.Add(new($"{op}.verified", "Imported as unverified: AlgoSharp marks it verified only after it passes this problem's verified tests.", false));
+            list.Add(new OptimizedSolution
+            {
+                Approach = Str(o, "approach", $"{op}.approach", issues)?.Trim() is { Length: > 0 } a ? a : "Reference solution",
+                Code = code.Trim(),
+                TimeComplexity = Str(o, "timeComplexity", $"{op}.timeComplexity", issues)?.Trim() ?? "",
+                SpaceComplexity = Str(o, "spaceComplexity", $"{op}.spaceComplexity", issues)?.Trim() ?? "",
+                Explanation = Str(o, "explanation", $"{op}.explanation", issues)?.Trim() ?? "",
+                TradeOffs = Str(o, "tradeOffs", $"{op}.tradeOffs", issues)?.Trim() is { Length: > 0 } t ? t : null,
+                Verified = false,
+                VerificationNote = "Imported, not verified yet. It becomes verified after it passes this problem's verified tests (Challenge mode).",
+            });
+        }
+        return list;
     }
 
     private static List<string>? ReadArgs(JsonElement array, ParsedSignature sig, string path, List<ImportIssue> issues)

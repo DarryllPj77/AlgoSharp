@@ -1439,3 +1439,39 @@ a.card:hover .pv-table span { animation: pv-fill 2.4s steps(1) infinite; animati
 }
 #server-busy button { margin-left: 8px; padding: 3px 10px; border-radius: 7px; border: 1px solid var(--line-2); background: var(--surface); color: var(--text); cursor: pointer; }
 #server-busy span { color: var(--text-3); margin-left: 6px; font-family: var(--font-mono); font-size: 12px; }
+
+/* ---------- Solve It: editor tabs + optimized reference ---------- */
+.box-card > header.editor-tabs { padding: 0 8px 0 4px; gap: 2px; }
+.etab {
+    display: inline-flex; align-items: center; gap: 7px; height: 42px; padding: 0 12px;
+    border: 0; border-bottom: 2px solid transparent; background: none; cursor: pointer;
+    font: 500 12.5px var(--font-mono); color: var(--text-3);
+}
+.etab:hover:not(:disabled) { color: var(--text); }
+.etab.on { color: var(--text); border-bottom-color: var(--brand); }
+.etab:disabled { cursor: default; opacity: .6; }
+.etab .ic { width: 14px; height: 14px; }
+.badge.ok { color: var(--st-sorted); border-color: color-mix(in srgb, var(--st-sorted) 50%, var(--line-2)); }
+.badge.warn { color: var(--st-compare); border-color: color-mix(in srgb, var(--st-compare) 50%, var(--line-2)); }
+.warn-text { color: var(--st-compare); }
+.lab-editor-wrap { position: relative; }
+.ref-gate {
+    position: absolute; inset: 0; z-index: 5; overflow: auto;
+    display: flex; flex-direction: column; justify-content: center; gap: 10px; padding: 28px 32px;
+    background: color-mix(in srgb, var(--surface) 94%, transparent); backdrop-filter: blur(3px);
+    border-radius: 0 0 var(--r-lg) var(--r-lg);
+}
+.ref-gate h3 { font-size: 17px; color: var(--text); }
+.ref-gate ol { margin: 0 0 4px 18px; display: flex; flex-direction: column; gap: 4px; color: var(--text-2); font-size: 13.5px; }
+.ref-gate .btn { align-self: flex-start; }
+.ref-card .body { display: flex; flex-direction: column; gap: 8px; font-size: 13.5px; }
+.ref-card select { margin-left: 8px; }
+.compare { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.compare-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.compare-table th, .compare-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.compare-table thead th { color: var(--text-3); font-weight: 500; }
+.compare-table tbody th { color: var(--text-3); font-weight: 500; white-space: nowrap; }
+.compare-table tr.measured td { font-family: var(--font-mono); font-size: 11.5px; }
+.pe-optimized { display: flex; flex-direction: column; gap: 8px; padding: 12px; margin-bottom: 10px; border: 1px solid var(--line); border-radius: 10px; }
+.pe-optimized .pe-row { display: flex; gap: 8px; align-items: center; }
+.pe-optimized .pe-row input { flex: 1; }

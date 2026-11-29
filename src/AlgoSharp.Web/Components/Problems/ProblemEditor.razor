@@ -114,6 +114,33 @@
         <textarea class="mono" rows="6" placeholder="Leave empty to generate it from the signature." @onchange="e => Set(() => Draft.StarterCode = Text(e))">@Draft.StarterCode</textarea>
     </details>
 
+    <details class="pe-section" open="@(ExpandDetails && Draft.Optimized.Count > 0)">
+        <summary>Optimized solutions (optional, hidden until revealed) @(Draft.Optimized.Count > 0 ? $"· {Draft.Optimized.Count}" : "")</summary>
+        <p class="field-hint">Shown in Solve It only after the learner chooses to reveal it. Imported or edited solutions are
+            <b>unverified</b> until they pass this problem's verified tests in a graded run.</p>
+        @for (int k = 0; k < Draft.Optimized.Count; k++)
+        {
+            int i = k;
+            var o = Draft.Optimized[i];
+            bool verified = o.Original is { Verified: true } v && v.Code.Trim() == o.Code.Trim();
+            <div class="pe-optimized">
+                <div class="pe-row">
+                    <input placeholder="Approach, e.g. Two pointers" value="@o.Approach" @onchange="e => Set(() => o.Approach = Text(e))" />
+                    <span class="badge @(verified ? "ok" : "")">@(verified ? "verified" : "unverified")</span>
+                    <button class="icon-btn" title="Remove solution" aria-label="Remove solution" @onclick="() => Set(() => Draft.Optimized.RemoveAt(i))">✕</button>
+                </div>
+                <textarea class="mono" rows="8" placeholder="C# code with the same signature as the starter code" @onchange="e => Set(() => o.Code = Text(e))">@o.Code</textarea>
+                <div class="pe-row">
+                    <input placeholder="Time, e.g. O(n)" value="@o.TimeComplexity" @onchange="e => Set(() => o.TimeComplexity = Text(e))" />
+                    <input placeholder="Space, e.g. O(1)" value="@o.SpaceComplexity" @onchange="e => Set(() => o.SpaceComplexity = Text(e))" />
+                </div>
+                <textarea rows="2" placeholder="Explanation" @onchange="e => Set(() => o.Explanation = Text(e))">@o.Explanation</textarea>
+                <textarea rows="2" placeholder="Trade-offs (optional)" @onchange="e => Set(() => o.TradeOffs = Text(e))">@o.TradeOffs</textarea>
+            </div>
+        }
+        <button class="btn btn-sm btn-ghost" @onclick="() => Set(() => Draft.Optimized.Add(new ProblemDraft.OptimizedRow()))">+ Optimized solution</button>
+    </details>
+
     @if (Draft.Issues.Count > 0)
     {
         <ul class="pe-issues">

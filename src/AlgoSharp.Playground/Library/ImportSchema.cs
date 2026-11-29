@@ -39,6 +39,18 @@ public static class ImportSchema
         new("signature", "string", false, "C# method signature, e.g. \"public int CountLocalMaximums(int[] nums)\". Parameter types: " + string.Join(", ", SignatureParser.SupportedTypes) + "."),
         new("starterCode", "string", false, "C# starter code: a public class containing the method with an empty body that compiles (e.g. return 0;). No solution."),
         new("tests", "array of test", false, "Extra test cases. Set verified to false unless the expected output was checked."),
+        new("optimizedSolutions", "array of optimizedSolution", false, "Optional efficient reference solution(s). Hidden from the learner until they choose to reveal it."),
+    ];
+
+    public static readonly IReadOnlyList<SchemaField> OptimizedSolutionFields =
+    [
+        new("approach", "string", true, "Name of the technique, e.g. \"Single pass with neighbor comparison\"."),
+        new("code", "string", true, "Complete C# class with the same method signature as starterCode, efficient for the constraints. Must compile."),
+        new("timeComplexity", "string", true, "Big-O time, e.g. \"O(n)\". State best/average/worst when they differ."),
+        new("spaceComplexity", "string", true, "Big-O extra space, e.g. \"O(1)\"."),
+        new("explanation", "string", true, "Why it works, in a few beginner-friendly sentences."),
+        new("tradeOffs", "string", false, "How it compares with simpler or alternative approaches."),
+        new("verified", "boolean", false, "Always false. AlgoSharp marks a solution verified only after it passes the problem's verified tests."),
     ];
 
     public static readonly IReadOnlyList<SchemaField> Example =
@@ -91,6 +103,16 @@ public static class ImportSchema
                         ["expected"] = 0,
                         ["verified"] = false,
                     }),
+                    ["optimizedSolutions"] = new JsonArray(new JsonObject
+                    {
+                        ["approach"] = "Single pass with neighbor comparison",
+                        ["code"] = "public class Solution\n{\n    public int CountLocalMaximums(int[] nums)\n    {\n        int count = 0;\n        for (int i = 1; i < nums.Length - 1; i++)\n        {\n            if (nums[i] > nums[i - 1] && nums[i] > nums[i + 1]) count++;\n        }\n        return count;\n    }\n}",
+                        ["timeComplexity"] = "O(n)",
+                        ["spaceComplexity"] = "O(1)",
+                        ["explanation"] = "Each inner element is compared with its two neighbors exactly once; the first and last elements are skipped because they have only one neighbor.",
+                        ["tradeOffs"] = "Already optimal: every element must be looked at at least once.",
+                        ["verified"] = false,
+                    }),
                 }),
         };
         return doc.ToJsonString(new JsonSerializerOptions { WriteIndented = true });
@@ -106,7 +128,8 @@ public static class ImportSchema
         sb.AppendLine("- Return ONLY valid JSON: no Markdown code fences, no comments, no text before or after it.");
         sb.AppendLine("- Create one entry in \"problems\" for each exercise (e.g. Level 12, Level 13 and Level 14 become three entries).");
         sb.AppendLine("- Preserve the original requirements, wording, examples and constraints. Do not invent missing details; omit optional fields you don't know.");
-        sb.AppendLine("- Do not provide solutions, hints that reveal the solution, or pseudocode. starterCode must have an empty method body that still compiles (e.g. return 0;).");
+        sb.AppendLine("- starterCode must not contain the solution: an empty method body that still compiles (e.g. return 0;). Do not put solutions, revealing hints or pseudocode in any other field.");
+        sb.AppendLine("- Optional: add an efficient reference in \"optimizedSolutions\" (the learner only sees it if they choose to reveal it). Its code must use exactly the same signature as starterCode, compile, and suit the constraints. State time and space complexity honestly (best/average/worst when they differ). Always set \"verified\": false; AlgoSharp verifies it by running it against verified tests.");
         sb.AppendLine("- Do not invent verified test cases: set \"verified\": false unless the expected value is stated in the source or was actually computed.");
         sb.AppendLine($"- Supported C# parameter types: {string.Join(", ", SignatureParser.SupportedTypes)}.");
         sb.AppendLine();
@@ -115,6 +138,7 @@ public static class ImportSchema
         Describe(sb, "problem", Problem);
         Describe(sb, "example", Example);
         Describe(sb, "test", Test);
+        Describe(sb, "optimizedSolution", OptimizedSolutionFields);
         sb.AppendLine();
         sb.AppendLine("Complete valid example:");
         sb.AppendLine(ExampleJson());
