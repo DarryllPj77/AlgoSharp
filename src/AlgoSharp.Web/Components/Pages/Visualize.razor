@@ -282,6 +282,7 @@ else
             selfRef = DotNetObjectReference.Create(this);
             module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/app.js");
             shortcuts = await module.InvokeAsync<IJSObjectReference>("registerShortcuts", selfRef);
+            await module.InvokeVoidAsync("pinWhenFits", ".workspace .panel-center");
         }
         catch (JSDisconnectedException) { }
     }

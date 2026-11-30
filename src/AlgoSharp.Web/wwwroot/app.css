@@ -1502,3 +1502,20 @@ a.card:hover .pv-table span { animation: pv-fill 2.4s steps(1) infinite; animati
 .race-legend .s-a { color: var(--st-compare); }
 .race-legend .s-b { color: var(--st-sorted); }
 .race-legend .theory { opacity: .8; }
+
+/* ---------- Algorithm Library: three-column refinements (library visualizer only: .workspace) ---------- */
+/* Wider C# column so typical implementations fit without horizontal scrolling. */
+@media (min-width: 1361px) {
+    .workspace { grid-template-columns: 290px minmax(0, 1fr) minmax(400px, 470px); }
+}
+@media (min-width: 1181px) and (max-width: 1360px) {
+    .workspace { grid-template-columns: 260px minmax(0, 1fr) minmax(360px, 420px); }
+}
+.workspace .code-line { font-size: 12.4px; }
+/* Long lines wrap with a hanging indent instead of scrolling sideways, so the highlighted line is always fully visible. */
+.workspace .code-line .src { white-space: pre-wrap; overflow-wrap: anywhere; padding-left: 2ch; text-indent: -2ch; }
+/* Visualizer, step explanation and playback stay in view while the side columns scroll: wide screens, and only while
+   the whole center column fits (app.js pinWhenFits toggles .pin). */
+@media (min-width: 1181px) {
+    .workspace .panel-center.pin { position: sticky; top: var(--pin-top, 126px); }
+}

@@ -44,3 +44,19 @@ export function scrollActiveLine(container) {
 export function focusElement(el) {
     el?.focus();
 }
+
+// Library visualizer: keep the center column (visualizer, step, playback) pinned below the header while the side
+// columns scroll, but only while all of it fits on screen; otherwise the playback controls would be cut off.
+export function pinWhenFits(selector) {
+    const el = document.querySelector(selector);
+    if (!el || el.dataset.pinWatch) return;
+    el.dataset.pinWatch = "1";
+    const update = () => {
+        const header = document.querySelector(".topbar")?.getBoundingClientRect().height ?? 0;
+        el.style.setProperty("--pin-top", `${Math.round(header + 18)}px`);
+        el.classList.toggle("pin", el.offsetHeight + header + 36 <= window.innerHeight);
+    };
+    new ResizeObserver(update).observe(el);
+    window.addEventListener("resize", update, { passive: true });
+    update();
+}
