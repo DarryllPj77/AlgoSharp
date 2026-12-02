@@ -69,11 +69,17 @@ else
                 </div>
 
                 <PlaybackControls Player="player" />
+
+                <div class="box-card code-card">
+                    <header><Icon Name="code" /> C# implementation <span class="muted">line @(ActiveLine == 0 ? "–" : ActiveLine.ToString())</span></header>
+                    <CodeViewer Region="Region" ActiveLine="ActiveLine" />
+                    <p class="code-note" style="padding-bottom:10px;border-radius:0 0 var(--r-lg) var(--r-lg)">This is the exact code that ran, from <code>AlgoSharp.Core</code>. Step-recording calls are hidden.</p>
+                </div>
             </section>
 
             <div class="mobile-tabs" role="tablist">
                 <button class="@(mobileTab == "setup" ? "on" : "")" @onclick='() => mobileTab = "setup"'>Setup &amp; learn</button>
-                <button class="@(mobileTab == "code" ? "on" : "")" @onclick='() => mobileTab = "code"'>C# code</button>
+                <button class="@(mobileTab == "code" ? "on" : "")" @onclick='() => mobileTab = "code"'>Variables</button>
             </div>
 
             <!-- ============ left: explanation + input ============ -->
@@ -199,14 +205,8 @@ else
                 </div>
             </aside>
 
-            <!-- ============ right: code, variables, complexity ============ -->
+            <!-- ============ right: variables, complexity ============ -->
             <aside class="panel-right">
-                <div class="box-card">
-                    <header><Icon Name="code" /> C# implementation <span class="muted">line @(ActiveLine == 0 ? "–" : ActiveLine.ToString())</span></header>
-                    <CodeViewer Region="Region" ActiveLine="ActiveLine" />
-                    <p class="code-note" style="padding-bottom:10px;border-radius:0 0 var(--r-lg) var(--r-lg)">This is the exact code that ran, from <code>AlgoSharp.Core</code>. Step-recording calls are hidden.</p>
-                </div>
-
                 <div class="box-card">
                     <header><Icon Name="vars" /> Variables</header>
                     <div class="body">

@@ -37,7 +37,10 @@ export function scrollActiveLine(container) {
     if (!container) return;
     const line = container.querySelector(".code-line.active");
     if (!line) return;
-    const top = line.offsetTop - container.clientHeight / 2 + line.clientHeight / 2;
+    // Measured against the scroll box itself (offsetTop would be relative to the nearest positioned ancestor, which is
+    // the sticky center column in the Library), so the active line is centered in the code box.
+    const offset = line.getBoundingClientRect().top - container.getBoundingClientRect().top + container.scrollTop;
+    const top = offset - container.clientHeight / 2 + line.clientHeight / 2;
     container.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
 }
 
@@ -45,33 +48,37 @@ export function focusElement(el) {
     el?.focus();
 }
 
-// Library visualizer: keep the center column (visualizer, step, playback) pinned below the header while the side
-// columns scroll, but only while all of it fits on screen; otherwise the playback controls would be cut off.
+// Library visualizer: keep the center column (visualizer, step, playback, C# code) pinned below the header while the
+// side columns scroll, but only while the visualizer, step, playback and a usable code area (codeMin px) fit on screen;
+// otherwise the column scrolls normally. Both sticky columns are sized to the space left below their current top, so
+// they fit before scrolling (below the page title) and once pinned under the header.
+// Matches the code card's min-height in app.css (160px on windows up to 900px tall).
+const codeMin = () => (window.innerHeight <= 900 ? 160 : 220);
 export function pinWhenFits(selector) {
     const el = document.querySelector(selector);
     if (!el || el.dataset.pinWatch) return;
     el.dataset.pinWatch = "1";
     const right = el.parentElement?.querySelector(".panel-right");
+    const code = el.querySelector(".code-card");
     let header = 0, frame = 0;
-    // The C# column (code, variables, complexity) is sized to the space left below its current top, so all three stay
-    // on screen both before scrolling (below the page title) and once it is pinned under the header.
-    const fitRight = () => {
+    const room = (col) => Math.floor(window.innerHeight - Math.max(col.getBoundingClientRect().top, header + 18) - 18);
+    const fit = () => {
         frame = 0;
-        if (!right) return;
-        const top = Math.max(right.getBoundingClientRect().top, header + 18);
-        right.style.setProperty("--right-max", `${Math.floor(window.innerHeight - top - 18)}px`);
+        el.style.setProperty("--col-max", `${room(el)}px`);
+        if (right) right.style.setProperty("--right-max", `${room(right)}px`);
     };
     const onScroll = () => {
         if (!el.isConnected) { window.removeEventListener("scroll", onScroll); window.removeEventListener("resize", update); return; }
-        if (!frame) frame = requestAnimationFrame(fitRight);
+        if (!frame) frame = requestAnimationFrame(fit);
     };
     const update = () => {
         if (!el.isConnected) { onScroll(); return; }
         header = document.querySelector(".topbar")?.getBoundingClientRect().height ?? 0;
-        // On the workspace so both sticky columns (visualizer and C# panel) share the same offset.
+        // On the workspace so both sticky columns share the same offset.
         (el.parentElement ?? el).style.setProperty("--pin-top", `${Math.round(header + 18)}px`);
-        el.classList.toggle("pin", el.offsetHeight + header + 36 <= window.innerHeight);
-        fitRight();
+        const needed = el.offsetHeight - (code ? code.offsetHeight - codeMin() : 0);
+        el.classList.toggle("pin", needed + header + 36 <= window.innerHeight);
+        fit();
     };
     new ResizeObserver(update).observe(el);
     window.addEventListener("resize", update, { passive: true });
