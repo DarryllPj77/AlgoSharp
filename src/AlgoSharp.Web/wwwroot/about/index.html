@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en" data-type="software" data-radius="soft" data-buttons="pill" data-motion>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AlgoSharp: an algorithm visualizer for C# coders</title>
+<meta name="description" content="Watch 24 classic algorithms run as real C#, then solve 28 LeetCode-style problems in your own code and step through every line it ran.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="AlgoSharp: an algorithm visualizer for C# coders">
+<meta property="og:description" content="24 visualizers of real C#, and 28 practice problems you solve and replay in your own code.">
+<meta property="og:image" content="share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<meta name="theme-color" content="#0b0d12">
+<link rel="canonical" href="https://algosharp.onrender.com/about/index.html">
+<meta name="site-kind" content="software">
+<meta name="page-type" content="software">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..700&family=JetBrains+Mono:wght@400..500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/system.css">
+<link rel="stylesheet" href="assets/ui/cards.css">
+<link rel="stylesheet" href="assets/motion/motion.css">
+<link rel="stylesheet" href="assets/backgrounds/backgrounds.css">
+<link rel="stylesheet" href="assets/layout/layout.css">
+<link rel="stylesheet" href="assets/icons/icon.css">
+<style>
+:root {
+  --p-bg: #0b0d12; --p-surface: #131721; --p-ink: #e7eaf0; --p-muted: #a5adbf;
+  --p-accent: #4fb4ff; --p-accent-ink: #0b0d12; --p-action: #4fb4ff; --p-action-ink: #0b0d12;
+  --p-inv-bg: #e7eaf0; --p-inv-surface: #d5d8de; --p-inv-ink: #0b0d12; --p-inv-muted: #54565c;
+  --p-inv-accent: #0b0d12; --p-inv-accent-ink: #e7eaf0; --p-inv-action: #0b0d12; --p-inv-action-ink: #e7eaf0;
+  --font-display: "Schibsted Grotesk", system-ui, sans-serif;
+  --font-text: "Schibsted Grotesk", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --display-weight: 400;
+  --display-tracking: -0.035em;
+  --display-tracking-xl: -0.042em;
+  --ly-scale: 0.98;
+}
+</style>
+<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+<script src="assets/backgrounds/backgrounds.js"></script>
+<script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
+<link rel="modulepreload" href="assets/moments/moments.js">
+<link rel="modulepreload" href="assets/moments/lib.js">
+<link rel="modulepreload" href="assets/moments/pinned-chapters/moment.js">
+<!-- page CSS: only inside visuals (the collage pieces, the library window, the card panels) -->
+<style>
+  .nav__logo img { width: 28px; height: 28px; border-radius: 7px; }
+  .faq__source { display: inline-flex; align-items: center; gap: var(--s-4); }
+  /* hero collage: real AlgoSharp screens, sized in % of the collage */
+  .ly-collage .ly-piece { border: 1px solid rgb(231 234 240 / .14); box-shadow: 0 1px 2px rgb(0 0 0 / .4), 0 24px 56px -24px rgb(0 0 0 / .8); }
+  .ly-collage .ly-piece > img { object-position: var(--pos, 50% 50%); }
+  /* the Library window: one real screenshot of a visualizer mid-run */
+  .shot { margin-top: var(--s-7); border: 1px solid rgb(231 234 240 / .14); border-radius: var(--r-lg); overflow: hidden; background: var(--surface); }
+  .shot img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+  #visualizers .panel { --p-h: 300px; background: #131721; }
+  #visualizers .panel .frame__img { object-fit: contain; }
+  #visualizers .panel .frame__img, #start .panel .frame__img { object-position: var(--pos, 50% 50%); }
+  #start .panel { --p-h: 260px; }
+  .split-shot { border: 1px solid rgb(231 234 240 / .14); border-radius: var(--r-lg); overflow: hidden; aspect-ratio: 5 / 4; }
+  .split-shot img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+  .mo-pc__visual img { object-position: 50% 0; }
+  /* tablets: card panels sized so each group fits its screen; the three start steps stay side by side; the hero's
+     button keeps its own width; the practice steps fit one screen */
+  @media (min-width: 640px) and (max-width: 1023px) {
+    #visualizers .panel { --p-h: calc(50svh - 260px); }
+    #start .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    #start .grid > * { grid-column: auto; }
+    #start .panel { --p-h: 40svh; }
+    .hero--triptych .hero__cta .btn { width: auto; }
+    .split-shot { aspect-ratio: 16 / 9; }
+    #practice:not(.is-live) .mo-pc__visual > img { max-height: 19svh; }
+    main > #practice[data-moment]:not(.is-live) { height: 100svh; }
+  }
+  @media (max-width: 639px) {
+    .nav__actions .nav__link { display: none; }
+    .nav .nav__bar .nav__actions { margin-left: auto; }
+    .split-shot { aspect-ratio: 5 / 4; }
+    .split-shot img { object-position: 30% 20%; }
+    .shot.fill { height: auto; flex: none; }
+    .shot.fill img { height: auto; }
+    #start { --hm: 2; }
+    #start .panel { --p-h: 250px; }
+    /* phone: the three practice steps fill two screens, each with a 4:3 picture */
+    #practice:not(.is-live) .mo-pc__visual > img { aspect-ratio: 4 / 3; max-height: 32svh; }
+    main > #practice[data-moment]:not(.is-live) { height: 200lvh; }
+    .shot { aspect-ratio: 1440 / 828; }
+    .footer__lede { display: none; }
+  }
+  /* the narrowest phones: the logo and the menu button only (the main action is the hero's button) */
+  @media (max-width: 399px) {
+    .nav .nav__bar .nav__actions { display: none; }
+  }
+  @media (min-width: 1024px) and (max-width: 1279px) { #visualizers .panel { --p-h: 290px; } }
+  @media (max-width: 639px) { #visualizers .panel { --p-h: 165px; } }
+</style>
+</head>
+<body>
+<!-- type: software
+     deal: hero triptych, nav nav-centre, close close-type, footer footer-columns, rhythm surface-pairs, buttons pill,
+     mark: the client's own logo (logo.svg) in place of the dealt stack mark; palette: the client's own colours
+     (start.mjs brand) in place of white-link-blue; type schibsted; grounds none; effect none (the client asked for
+     restraint); moment pinned-chapters in #practice. -->
+<header class="nav nav--centre">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#top">Skip to content</a>
+    <a class="nav__logo" href="#top"><img src="logo.svg" alt="" width="28" height="28">AlgoSharp</a>
+    <nav class="nav__links" aria-label="Main">
+      <div class="nav__item"><a class="nav__link" href="#library">Library</a></div>
+      <div class="nav__item"><a class="nav__link" href="#visualizers">Visualizers</a></div>
+      <div class="nav__item"><a class="nav__link" href="#practice">Practice</a></div>
+      <div class="nav__item"><a class="nav__link" href="#import">Import</a></div>
+      <div class="nav__item"><a class="nav__link" href="#faq">Questions</a></div>
+    </nav>
+    <div class="nav__actions">
+      <a class="nav__link" href="/account/login">Sign in</a>
+      <a class="btn btn--primary" href="/visualize/bubble-sort">Try the visualizer</a>
+    </div>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero hero--triptych" data-enter aria-labelledby="hero-h">
+    <div class="wrap"><div class="hero-text grid hero__grid">
+      <div class="span-3">
+        <h1 id="hero-h">Algorithm visualizer for C# coders</h1>
+        <p class="hero__lead">Watch 24 classic algorithms run as real C#, line by line. Then solve problems in your own code and replay every step it took.</p>
+      </div>
+      <div class="ly-collage span-6 start-4" role="img" aria-label="AlgoSharp screens: Bubble Sort with its C# code and variables, a Contains Duplicate solution being replayed, and Dijkstra's algorithm, a binary search tree and a hash table">
+        <!-- pieces wider than half the collage run edge to edge (on the container's lines when the collage is
+             full width on a tablet); the last piece of each set ends at 96% x 96%, where the pause disc sits -->
+        <div class="ly-collage__set is-on">
+          <div class="ly-piece" style="left: 0%; top: 0%; width: 100%; height: 40%"><img src="img/bubble-stage.jpg" srcset="img/bubble-stage-sm.jpg 1440w, img/bubble-stage.jpg 1580w" sizes="(max-width: 1023px) 100vw, 1280px" alt=""></div>
+          <div class="ly-piece" style="left: 0%; top: 44%; width: 48%; height: 52%"><img src="img/bubble-code.jpg" srcset="img/bubble-code-sm.jpg 1440w, img/bubble-code.jpg 1580w" sizes="(max-width: 1023px) 100vw, 1280px" alt="" style="--pos: 0% 50%"></div>
+          <div class="ly-piece" style="left: 52%; top: 44%; width: 44%; height: 52%"><img src="img/bubble-vars.jpg" srcset="img/bubble-vars-sm.jpg 634w, img/bubble-vars.jpg 634w" sizes="(max-width: 1023px) 100vw, 1280px" alt=""></div>
+        </div>
+        <div class="ly-collage__set" aria-hidden="true">
+          <div class="ly-piece" style="left: 0%; top: 0%; width: 100%; height: 56%"><img src="img/solve-run.jpg" srcset="img/solve-run-sm.jpg 1440w, img/solve-run.jpg 2880w" sizes="(max-width: 1023px) 100vw, 1280px" alt="" style="--pos: 92% 30%"></div>
+          <div class="ly-piece" style="left: 0%; top: 60%; width: 48%; height: 36%"><img src="img/solve-run.jpg" srcset="img/solve-run-sm.jpg 1440w, img/solve-run.jpg 2880w" sizes="(max-width: 1023px) 100vw, 1280px" alt="" style="--pos: 4% 92%"></div>
+          <div class="ly-piece" style="left: 52%; top: 60%; width: 44%; height: 36%"><img src="img/bubble-play.jpg" srcset="img/bubble-play-sm.jpg 634w, img/bubble-play.jpg 634w" sizes="(max-width: 1023px) 100vw, 1280px" alt=""></div>
+        </div>
+        <div class="ly-collage__set" aria-hidden="true">
+          <div class="ly-piece" style="left: 0%; top: 0%; width: 100%; height: 48%"><img src="img/dijkstra-stage.jpg" srcset="img/dijkstra-stage.jpg 1580w" sizes="(max-width: 1023px) 100vw, 1280px" alt=""></div>
+          <div class="ly-piece" style="left: 0%; top: 52%; width: 48%; height: 44%"><img src="img/hash-table-stage.jpg" srcset="img/hash-table-stage.jpg 1580w" sizes="(max-width: 1023px) 100vw, 1280px" alt=""></div>
+          <div class="ly-piece" style="left: 52%; top: 52%; width: 44%; height: 44%"><img src="img/bst-stage.jpg" srcset="img/bst-stage.jpg 1580w" sizes="(max-width: 1023px) 100vw, 1280px" alt=""></div>
+        </div>
+      </div>
+      <div class="span-3 start-10 hero__cta"><a class="btn btn--primary" href="/visualize/bubble-sort">Try the visualizer</a></div>
+    </div></div>
+  </section>
+
+  <section class="section" id="library" aria-labelledby="library-h">
+    <div class="wrap">
+      <div class="grid grid--top">
+        <h2 class="span-5" id="library-h">Animation, code and variables on one screen</h2>
+        <div class="span-6 start-7 stack-4">
+          <p class="muted">Open any visualizer and the chart runs above the real C# that drives it. The current line, the step, the playback, the variables and the complexity stay in view on the right.</p>
+          <a class="link" href="/visualize/bubble-sort">See Bubble Sort run</a>
+        </div>
+      </div>
+      <div class="shot fill"><img src="img/workspace.jpg" srcset="img/workspace-sm.jpg 1440w, img/workspace.jpg 2880w" sizes="(max-width: 1023px) 100vw, 1280px" alt="The Bubble Sort visualizer at step 11: bars being compared, the C# implementation with line 9 highlighted, the playback controls and the variables i, j, a[j] and a[j+1]" loading="lazy"></div>
+    </div>
+  </section>
+
+  <section class="section g2" id="visualizers" aria-labelledby="visualizers-h">
+    <div class="wrap">
+      <div class="group">
+        <div class="section-head">
+          <h2 id="visualizers-h">24 visualizers in eight groups. <span class="muted">Arrays to graphs.</span></h2>
+        </div>
+        <div class="grid">
+          <article class="card card--row card--open span-6">
+            <h3>Sorts the same array five ways</h3>
+            <p>Bubble, selection, insertion, merge and quick sort, with every comparison and swap marked on the bars.</p>
+            <div class="panel"><img class="frame__img" src="img/quick-sort-stage.jpg" srcset="img/quick-sort-stage.jpg 1580w" sizes="(max-width: 1023px) 100vw, 50vw" alt="Quick sort comparing 27 with the pivot 19, the partition range outlined" loading="lazy"></div>
+          </article>
+          <article class="card card--row card--open span-6">
+            <h3>Finds shortest paths in a graph</h3>
+            <p>Breadth and depth first, Dijkstra, spanning trees, network flow and topological sort on a graph you can edit.</p>
+            <div class="panel"><img class="frame__img" src="img/dijkstra-stage.jpg" srcset="img/dijkstra-stage.jpg 1580w" sizes="(max-width: 1023px) 100vw, 50vw" alt="Dijkstra's algorithm settling vertices A, B and C on an eight-vertex weighted graph" loading="lazy"></div>
+          </article>
+        </div>
+      </div>
+      <div class="grid">
+        <article class="card card--row card--open span-6">
+          <h3>Builds trees and heaps node by node</h3>
+          <p>Insert into a binary search tree, a heap, a segment tree or a trie and follow each comparison down the tree.</p>
+          <div class="panel"><img class="frame__img" src="img/bst-stage.jpg" srcset="img/bst-stage.jpg 1580w" sizes="(max-width: 1023px) 100vw, 50vw" alt="A binary search tree with root 50 and the current node marked" loading="lazy"></div>
+        </article>
+        <article class="card card--row card--open span-6">
+          <h3>Hashes, searches and fills tables</h3>
+          <p>Hash tables with their buckets, binary search, recursion trees, union-find and dynamic programming grids.</p>
+          <div class="panel"><img class="frame__img" src="img/hash-table-stage.jpg" srcset="img/hash-table-stage.jpg 1580w" sizes="(max-width: 1023px) 100vw, 50vw" alt="A hash table with chained buckets and one bucket being searched" loading="lazy"></div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- pinned-chapters (moments.md): two screens; three steps, one real screen each -->
+  <section class="section" id="practice" style="--h: 2" data-moment="pinned-chapters" aria-labelledby="practice-h">
+    <div class="wrap mo-pc__grid">
+      <div class="mo-pc__text">
+        <h2 id="practice-h">28 practice problems in your own C#</h2>
+        <ol class="mo-pc__steps">
+          <li class="mo-pc__step">
+            <h3>Pick a problem inspired by LeetCode</h3>
+            <p>Easy problems from Two Sum to Climbing Stairs, grouped by topic, each with examples and test cases.</p>
+            <figure class="mo-pc__visual"><img src="img/problems.jpg" srcset="img/problems-sm.jpg 1440w, img/problems.jpg 2880w" sizes="(max-width: 1023px) 100vw, 1280px" alt="The Problem Solving page with problem cards for Contains Duplicate, Valid Anagram, Two Sum and Valid Palindrome" width="2880" height="1656"></figure>
+          </li>
+          <li class="mo-pc__step">
+            <h3>Write it, run it, replay it</h3>
+            <p>Type any correct C# in the Monaco editor. Run and visualize checks every test case and replays each line, condition and variable.</p>
+            <figure class="mo-pc__visual"><img src="img/solve-run.jpg" srcset="img/solve-run-sm.jpg 1440w, img/solve-run.jpg 2880w" sizes="(max-width: 1023px) 100vw, 1280px" alt="Contains Duplicate solved with two nested loops: 5 of 5 tests passed and the array shown with the i and j pointers" width="2880" height="1656"></figure>
+          </li>
+          <li class="mo-pc__step">
+            <h3>Compare it with an optimized version</h3>
+            <p>Reveal a reference solution in its own tab, race both on the same inputs and see how the work grows with n.</p>
+            <figure class="mo-pc__visual"><img src="img/race.jpg" srcset="img/race-sm.jpg 1440w, img/race.jpg 2880w" sizes="(max-width: 1023px) 100vw, 1280px" alt="The algorithm race comparing the nested-loop solution with a hash set solution: execution time, operations and condition checks" width="2880" height="1656"></figure>
+          </li>
+        </ol>
+      </div>
+      <div class="mo-pc__visuals frame"></div>
+    </div>
+  </section>
+
+  <section class="section ground-surface" id="import" aria-labelledby="import-h">
+    <div class="wrap grid grid--top">
+      <div class="span-5 stack-5">
+        <h2 id="import-h">Import exercises from your own lessons</h2>
+        <p class="t-lead">Copy the AlgoSharp prompt into ChatGPT, Claude or Gemini with your lesson, then paste the JSON it returns.</p>
+        <p>Every problem opens for review before anything is saved to My Problems. Practice runs show your output next to the lesson's expected value.</p>
+        <a class="link" href="/problems/import">See the import page</a>
+      </div>
+      <div class="split-shot frame--split span-6 start-7"><img src="img/import-review.jpg" srcset="img/import-review-sm.jpg 1440w, img/import-review.jpg 2880w" sizes="(max-width: 1023px) 100vw, 1280px" alt="The Review 2 problems step of an import, with the title, level, difficulty, concepts and examples of Find the Largest Number" loading="lazy"></div>
+    </div>
+  </section>
+
+  <section class="section ground-surface" id="start" aria-labelledby="start-h">
+    <div class="wrap">
+      <div class="section-head"><h2 id="start-h">Start in 3 steps</h2></div>
+      <div class="grid">
+        <article class="card card--row card--open span-4">
+          <span class="step-num">1</span>
+          <h3>Open the Library</h3>
+          <p>All 24 visualizers work without an account.</p>
+          <div class="panel"><img class="frame__img" src="img/library-grid.jpg" srcset="img/library-grid-sm.jpg 1440w, img/library-grid.jpg 2880w" sizes="(max-width: 1023px) 100vw, 50vw" alt="The AlgoSharp home page with the algorithm library cards" style="--pos: 50% 70%" loading="lazy"></div>
+        </article>
+        <article class="card card--row card--open span-4">
+          <span class="step-num">2</span>
+          <h3>Create an account</h3>
+          <p>A username, an email and a password. Solve It and My Problems need one.</p>
+          <div class="panel"><img class="frame__img" src="img/register.jpg" srcset="img/register-sm.jpg 1440w, img/register.jpg 2880w" sizes="(max-width: 1023px) 100vw, 50vw" alt="The Create your account form with username, email and password fields" style="--pos: 50% 40%" loading="lazy"></div>
+        </article>
+        <article class="card card--row card--open span-4">
+          <span class="step-num">3</span>
+          <h3>Solve your first problem</h3>
+          <p>Write C#, press Run and visualize, then step through it.</p>
+          <div class="panel"><img class="frame__img" src="img/solve-optimized.jpg" srcset="img/solve-optimized-sm.jpg 1440w, img/solve-optimized.jpg 2880w" sizes="(max-width: 1023px) 100vw, 50vw" alt="Contains Duplicate with the optimized hash set solution running in its own tab" style="--pos: 30% 90%" loading="lazy"></div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="faq" aria-labelledby="faq-h">
+    <div class="wrap grid grid--top">
+      <div class="span-5 stack-4">
+        <h2 id="faq-h">Questions</h2>
+        <a class="link faq__source" href="https://github.com/DarryllPj77/AlgoSharp"><img class="ic ic-40 ic-ink" src="assets/icons/github.svg" alt="" width="40" height="40">Read the source on GitHub</a>
+      </div>
+      <div class="faq span-6 start-7">
+        <div class="faq__item"><h3>Do I need an account?</h3><p>Not for the Library. Solve It and My Problems need you to sign in.</p></div>
+        <div class="faq__item"><h3>Where does my code run?</h3><p>On your device. The server compiles it; a locked-down .NET WebAssembly worker in your browser runs it.</p></div>
+        <div class="faq__item"><h3>What C# can I write?</h3><p>Any correct C#, with your own names and style. The replay records variables, loops, conditions, arrays, lists and trees.</p></div>
+        <div class="faq__item"><h3>Where are my imported problems kept?</h3><p>In your browser's storage, per account, with a backup export in My Problems.</p></div>
+        <div class="faq__item"><h3>Does it work on a phone?</h3><p>Yes. The visualizer stays on top, with a switch for the setup and the variables.</p></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer closing" id="contact" aria-labelledby="close-h">
+  <div class="wrap">
+    <div class="closing__cta close--type">
+      <div class="section-head">
+        <h2 id="close-h">Watch your first algorithm run</h2>
+        <p class="t-small muted">24 visualizers, no account needed.</p>
+      </div>
+      <a class="btn btn--primary btn--xl btn--wide" href="/visualize/bubble-sort">Try the visualizer<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+    </div>
+    <div class="closing__links">
+      <div class="grid">
+        <div class="span-4 stack-4">
+          <a class="nav__logo" href="#top"><img src="logo.svg" alt="" width="28" height="28">AlgoSharp</a>
+          <p class="footer__lede">Algorithms you can watch, in C#.</p>
+        </div>
+        <div class="span-2 footer__col"><h3>Library</h3><ul><li><a href="/">All visualizers</a></li><li><a href="#visualizers">Groups</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Practice</h3><ul><li><a href="/problems">Problems</a></li><li><a href="/problems/mine">My Problems</a></li><li><a href="/problems/import">Import</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Account</h3><ul><li><a href="/account/login">Sign in</a></li><li><a href="/account/register">Create an account</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Source</h3><ul><li><a href="https://github.com/DarryllPj77/AlgoSharp">GitHub</a></li><li><a href="#faq">Questions</a></li></ul></div>
+      </div>
+      <div class="footer__legal">
+        <span>&copy; 2026 AlgoSharp</span>
+        <div class="socials"></div>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script type="module" src="assets/system.js"></script>
+<script type="module" src="assets/motion/motion.js"></script>
+<script type="module" src="assets/layout/layout.js"></script>
+</body>
+</html>
