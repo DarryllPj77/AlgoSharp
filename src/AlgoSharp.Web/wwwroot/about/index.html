@@ -49,6 +49,17 @@
 <style>
   .nav__logo img { width: 28px; height: 28px; border-radius: 7px; }
   .faq__source { display: inline-flex; align-items: center; gap: var(--s-4); }
+  /* the demo video: the frame takes the rest of the screen; the 16:9 film sits whole inside it */
+  .demo-frame { margin-top: var(--s-7); border: 1px solid rgb(231 234 240 / .14); border-radius: var(--r-lg); overflow: hidden; background: #000; }
+  .demo-frame video { display: block; width: 100%; height: 100%; object-fit: contain; background: #000; }
+  .demo-chapters { list-style: none; margin: var(--s-5) 0 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--s-3); }
+  .demo-chapters button { width: 100%; min-height: 44px; display: flex; align-items: center; gap: var(--s-3); padding: 0 var(--s-4); border: 1px solid rgb(231 234 240 / .14); border-radius: var(--r-sm); background: var(--surface); color: var(--ink); font: 500 var(--t-small)/1.2 var(--font-text); text-align: left; cursor: pointer; }
+  .demo-chapters button span { font-family: var(--font-mono); color: var(--accent); }
+  .demo-chapters button:hover { border-color: rgb(231 234 240 / .32); }
+  @media (max-width: 1023px) {
+    main > #demo > .wrap > .demo-frame.fill { flex: none; height: auto; aspect-ratio: 16 / 9; }
+    .demo-chapters { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: var(--s-6); }
+  }
   /* hero collage: real AlgoSharp screens, sized in % of the collage */
   .ly-collage .ly-piece { border: 1px solid rgb(231 234 240 / .14); box-shadow: 0 1px 2px rgb(0 0 0 / .4), 0 24px 56px -24px rgb(0 0 0 / .8); }
   .ly-collage .ly-piece > img { object-position: var(--pos, 50% 50%); }
@@ -108,6 +119,7 @@
     <a class="skip-link" href="#top">Skip to content</a>
     <a class="nav__logo" href="#top"><img src="/about/logo.svg" alt="" width="28" height="28">AlgoSharp</a>
     <nav class="nav__links" aria-label="Main">
+      <div class="nav__item"><a class="nav__link" href="#demo">Demo</a></div>
       <div class="nav__item"><a class="nav__link" href="#library">Library</a></div>
       <div class="nav__item"><a class="nav__link" href="#visualizers">Visualizers</a></div>
       <div class="nav__item"><a class="nav__link" href="#practice">Practice</a></div>
@@ -152,6 +164,32 @@
       </div>
       <div class="span-3 start-10 hero__cta"><a class="btn btn--primary" href="/visualize/bubble-sort">Try the visualizer</a></div>
     </div></div>
+  </section>
+
+  <!-- the demo video (client slot): a real <video>, poster first, nothing downloads until play -->
+  <section class="section" id="demo" aria-labelledby="demo-h">
+    <div class="wrap">
+      <div class="grid grid--top">
+        <h2 class="span-5" id="demo-h">AlgoSharp in 3 minutes</h2>
+        <div class="span-6 start-7 stack-4">
+          <p class="muted">A walk through the real app: Bubble Sort in the Library, Contains Duplicate in Solve It, the race between two solutions, and an imported lesson. Narrated, with subtitles.</p>
+        </div>
+      </div>
+      <div class="demo-frame fill">
+        <video controls playsinline preload="none" poster="/about/media/algosharp-demo-poster.jpg" aria-label="AlgoSharp product demo, 2 minutes 57 seconds, narrated with subtitles">
+          <source src="/about/media/algosharp-demo.mp4" type="video/mp4">
+        </video>
+      </div>
+      <!-- chapter times from the video's own timeline (video/src/AlgoSharpDemo02v2) -->
+      <ol class="demo-chapters" aria-label="Chapters">
+        <li><button type="button" data-seek="10.7"><span>0:10</span>Library</button></li>
+        <li><button type="button" data-seek="26.8"><span>0:26</span>Bubble Sort</button></li>
+        <li><button type="button" data-seek="54.1"><span>0:54</span>Solve It</button></li>
+        <li><button type="button" data-seek="84.8"><span>1:24</span>Optimized</button></li>
+        <li><button type="button" data-seek="117.4"><span>1:57</span>AI import</button></li>
+        <li><button type="button" data-seek="154.4"><span>2:34</span>My Problems</button></li>
+      </ol>
+    </div>
   </section>
 
   <section class="section" id="library" aria-labelledby="library-h">
@@ -301,7 +339,7 @@
         <div class="span-2 footer__col"><h3>Library</h3><ul><li><a href="/library">All visualizers</a></li><li><a href="#visualizers">Groups</a></li></ul></div>
         <div class="span-2 footer__col"><h3>Practice</h3><ul><li><a href="/problems">Problems</a></li><li><a href="/problems/mine">My Problems</a></li><li><a href="/problems/import">Import</a></li></ul></div>
         <div class="span-2 footer__col"><h3>Account</h3><ul><li><a href="/account/login">Sign in</a></li><li><a href="/account/register">Create an account</a></li></ul></div>
-        <div class="span-2 footer__col"><h3>Source</h3><ul><li><a href="https://github.com/DarryllPj77/AlgoSharp">GitHub</a></li><li><a href="#faq">Questions</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Source</h3><ul><li><a href="https://github.com/DarryllPj77/AlgoSharp">GitHub</a></li><li><a href="#demo">Demo video</a></li><li><a href="#faq">Questions</a></li></ul></div>
       </div>
       <div class="footer__legal">
         <span>&copy; 2026 AlgoSharp</span>
@@ -311,6 +349,17 @@
   </div>
 </footer>
 
+<script>
+  // demo chapters: jump the video to a chapter and play it
+  document.querySelectorAll('.demo-chapters [data-seek]').forEach(b => b.addEventListener('click', () => {
+    const v = document.querySelector('#demo video');
+    const t = parseFloat(b.dataset.seek);
+    if (v.readyState >= 2) { v.currentTime = t; v.play().catch(() => {}); return; }
+    // not opened yet: start it, then jump once it plays (seeking an unopened stream fails in some browsers)
+    v.addEventListener('playing', () => { v.currentTime = t; }, { once: true });
+    v.play().catch(() => {});
+  }));
+</script>
 <script type="module" src="/about/assets/system.js"></script>
 <script type="module" src="/about/assets/motion/motion.js"></script>
 <script type="module" src="/about/assets/layout/layout.js"></script>
