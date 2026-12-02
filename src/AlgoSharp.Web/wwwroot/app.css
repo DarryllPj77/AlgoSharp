@@ -1504,12 +1504,13 @@ a.card:hover .pv-table span { animation: pv-fill 2.4s steps(1) infinite; animati
 .race-legend .theory { opacity: .8; }
 
 /* ---------- Algorithm Library: three-column refinements (library visualizer only: .workspace) ---------- */
-/* Wider C# column so typical implementations fit without horizontal scrolling. */
+/* Wide C# column so typical implementations fit without horizontal scrolling; side columns scale with the
+   window so the visualizer keeps a usable width on laptop screens. */
 @media (min-width: 1361px) {
-    .workspace { grid-template-columns: 290px minmax(0, 1fr) minmax(400px, 470px); }
+    .workspace { grid-template-columns: clamp(260px, 17vw, 300px) minmax(0, 1fr) clamp(380px, 27vw, 470px); }
 }
 @media (min-width: 1181px) and (max-width: 1360px) {
-    .workspace { grid-template-columns: 260px minmax(0, 1fr) minmax(360px, 420px); }
+    .workspace { grid-template-columns: 250px minmax(0, 1fr) clamp(350px, 28vw, 420px); }
 }
 .workspace .code-line { font-size: 12.4px; }
 /* Long lines wrap with a hanging indent instead of scrolling sideways, so the highlighted line is always fully visible. */
@@ -1518,4 +1519,26 @@ a.card:hover .pv-table span { animation: pv-fill 2.4s steps(1) infinite; animati
    the whole center column fits (app.js pinWhenFits toggles .pin). */
 @media (min-width: 1181px) {
     .workspace .panel-center.pin { position: sticky; top: var(--pin-top, 126px); }
+    /* Right column: C# implementation, Variables and Complexity always visible together. It is sized to the window and
+       stays in place; the code card takes the remaining height and scrolls inside itself (it follows the active line). */
+    .workspace .panel-right {
+        position: sticky; top: var(--pin-top, 126px);
+        max-height: var(--right-max, calc(100vh - var(--pin-top, 126px) - 18px)); /* app.js pinWhenFits */
+        overflow-y: auto; scrollbar-width: thin;
+    }
+    .workspace .panel-right > .box-card { flex: none; }
+    .workspace .panel-right > .box-card:first-child { flex: 1 1 auto; min-height: 240px; display: flex; flex-direction: column; overflow: hidden; }
+    .workspace .panel-right > .box-card:first-child > .code { flex: 1 1 auto; min-height: 0; max-height: none; }
+    /* Trees and graphs scale with the column width; on short windows also cap them by height so the whole center
+       column (visualizer, step, playback) still fits the screen and stays pinned. */
+    .workspace .gv-area { --u: max(4.2px, min(1cqw, 8.4px, calc((100vh - 440px) / var(--h)))); }
+    .workspace .stage:has(.arr) .gv-area { --u: max(4.2px, min(1cqw, 8.4px, calc((100vh - 660px) / var(--h)))); }
+    .workspace .layout-stack .arr-track { --slot: clamp(34px, calc((100vh - 470px) / var(--n)), 52px); }
+}
+/* Short laptop screens: give the code more room in the C# column (the source note is secondary). */
+@media (min-width: 1181px) and (max-height: 900px) {
+    .workspace .panel-right .code-note { display: none; }
+    .workspace .panel-right { gap: 10px; }
+    .workspace .panel-right > .box-card > header { padding: 9px 14px; }
+    .workspace .panel-right > .box-card > .body { padding: 10px 14px; }
 }

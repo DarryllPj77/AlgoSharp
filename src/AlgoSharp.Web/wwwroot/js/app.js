@@ -51,12 +51,30 @@ export function pinWhenFits(selector) {
     const el = document.querySelector(selector);
     if (!el || el.dataset.pinWatch) return;
     el.dataset.pinWatch = "1";
+    const right = el.parentElement?.querySelector(".panel-right");
+    let header = 0, frame = 0;
+    // The C# column (code, variables, complexity) is sized to the space left below its current top, so all three stay
+    // on screen both before scrolling (below the page title) and once it is pinned under the header.
+    const fitRight = () => {
+        frame = 0;
+        if (!right) return;
+        const top = Math.max(right.getBoundingClientRect().top, header + 18);
+        right.style.setProperty("--right-max", `${Math.floor(window.innerHeight - top - 18)}px`);
+    };
+    const onScroll = () => {
+        if (!el.isConnected) { window.removeEventListener("scroll", onScroll); window.removeEventListener("resize", update); return; }
+        if (!frame) frame = requestAnimationFrame(fitRight);
+    };
     const update = () => {
-        const header = document.querySelector(".topbar")?.getBoundingClientRect().height ?? 0;
-        el.style.setProperty("--pin-top", `${Math.round(header + 18)}px`);
+        if (!el.isConnected) { onScroll(); return; }
+        header = document.querySelector(".topbar")?.getBoundingClientRect().height ?? 0;
+        // On the workspace so both sticky columns (visualizer and C# panel) share the same offset.
+        (el.parentElement ?? el).style.setProperty("--pin-top", `${Math.round(header + 18)}px`);
         el.classList.toggle("pin", el.offsetHeight + header + 36 <= window.innerHeight);
+        fitRight();
     };
     new ResizeObserver(update).observe(el);
     window.addEventListener("resize", update, { passive: true });
+    window.addEventListener("scroll", onScroll, { passive: true });
     update();
 }
