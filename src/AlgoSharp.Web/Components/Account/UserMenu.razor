@@ -37,7 +37,7 @@
         get
         {
             string here = "/" + Nav.ToBaseRelativePath(Nav.Uri);
-            return here.StartsWith("/account", StringComparison.OrdinalIgnoreCase) || here == "/"
+            return here.StartsWith("/account", StringComparison.OrdinalIgnoreCase) || here == "/" || here == "/library"
                 ? "/account/login"
                 : $"/account/login?returnUrl={Uri.EscapeDataString(here)}";
         }

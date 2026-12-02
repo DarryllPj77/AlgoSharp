@@ -119,6 +119,7 @@ app.MapStaticAssets();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 app.MapAccountEndpoints();
+app.MapShowcase();
 
 app.Run();
 return 0;

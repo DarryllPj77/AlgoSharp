@@ -8,7 +8,7 @@
     <PageTitle>Not found · AlgoSharp</PageTitle>
     <div class="page container empty">
         <h1 style="font-size:32px;margin-bottom:10px">Unknown visualizer</h1>
-        <p>We couldn't find “@Slug”. <a href="/" style="color:var(--brand)">Browse the library</a>.</p>
+        <p>We couldn't find “@Slug”. <a href="/library" style="color:var(--brand)">Browse the library</a>.</p>
     </div>
 }
 else if (!def.Available)
@@ -18,7 +18,7 @@ else if (!def.Available)
         <span class="pill">Phase @def.Phase · on the roadmap</span>
         <h1 style="font-size:36px;margin:16px 0 10px">@def.Name</h1>
         <p style="color:var(--text-2);font-size:16px">@def.Tagline It's planned for a later phase; the Phase 1 visualizers are fully interactive today.</p>
-        <div class="hero-actions"><a class="btn btn-primary" href="/"><Icon Name="back" /> Back to the library</a></div>
+        <div class="hero-actions"><a class="btn btn-primary" href="/library"><Icon Name="back" /> Back to the library</a></div>
     </div>
 }
 else
@@ -28,7 +28,7 @@ else
         <div class="viz-header">
             <div class="viz-header-inner">
                 <div>
-                    <div class="crumbs"><a href="/">Library</a><span>/</span><span>@def.Category.Name</span></div>
+                    <div class="crumbs"><a href="/library">Library</a><span>/</span><span>@def.Category.Name</span></div>
                     <div class="viz-title">
                         <h1>@def.Name</h1>
                         <span class="pill">@def.Difficulty</span>
