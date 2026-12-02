@@ -63,12 +63,8 @@ else
                     }
                 </div>
 
-                <div class="message @(Current?.IsError == true ? "error" : player.AtEnd && player.Steps.Count > 1 ? "done" : "")" aria-live="polite">
-                    <span class="step-no">@(player.Steps.Count > 1 ? $"step {player.Index + 1}" : "ready")</span>
-                    <p @key="player.Index + Current?.Message">@Current?.Message</p>
-                </div>
-
-                <PlaybackControls Player="player" />
+                @* Tablets and phones: step + playback directly under the visualizer (wide screens show it in the right column). *@
+                @PlaybackBlock("play-inline")
 
                 <div class="box-card code-card">
                     <header><Icon Name="code" /> C# implementation <span class="muted">line @(ActiveLine == 0 ? "–" : ActiveLine.ToString())</span></header>
@@ -205,8 +201,10 @@ else
                 </div>
             </aside>
 
-            <!-- ============ right: variables, complexity ============ -->
+            <!-- ============ right: step + playback, variables, complexity ============ -->
             <aside class="panel-right">
+                @PlaybackBlock("play-side")
+
                 <div class="box-card">
                     <header><Icon Name="vars" /> Variables</header>
                     <div class="body">
@@ -238,6 +236,16 @@ else
     private string? dataError;
     private OperationResult? lastResult;
     private string mobileTab = "setup";
+
+    // Step explanation + playback controls. Rendered in two places (right column on wide screens, under the visualizer
+    // on tablets/phones); CSS shows exactly one. Both drive the same Player, so they always stay in sync.
+    private RenderFragment PlaybackBlock(string placement) => @<div class="playback-block @placement">
+        <div class="message @(Current?.IsError == true ? "error" : player.AtEnd && player.Steps.Count > 1 ? "done" : "")" aria-live="polite">
+            <span class="step-no">@(player.Steps.Count > 1 ? $"step {player.Index + 1}" : "ready")</span>
+            <p @key="player.Index + Current?.Message">@Current?.Message</p>
+        </div>
+        <PlaybackControls Player="player" />
+    </div>;
     private string? loadedSlug;
     private readonly Random rng = new();
 

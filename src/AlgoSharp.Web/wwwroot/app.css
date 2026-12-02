@@ -1504,55 +1504,75 @@ a.card:hover .pv-table span { animation: pv-fill 2.4s steps(1) infinite; animati
 .race-legend .theory { opacity: .8; }
 
 /* ---------- Algorithm Library: three-column workspace (library visualizer only: .workspace) ----------
-   Left: Operation, Data, How it works. Center: visualizer -> step -> playback -> C# implementation.
-   Right: Variables -> Complexity. */
+   Left: Operation, Data, How it works. Center: visualizer -> C# implementation.
+   Right: step + playback (timeline, speed) -> Variables -> Complexity.
+   On tablets and phones the step + playback block sits under the visualizer instead (.play-inline). */
 @media (min-width: 1361px) {
-    .workspace { grid-template-columns: clamp(250px, 16vw, 290px) minmax(0, 1fr) clamp(300px, 21vw, 360px); }
+    .workspace { grid-template-columns: clamp(250px, 16vw, 290px) minmax(0, 1fr) clamp(310px, 22vw, 380px); }
 }
 @media (min-width: 1181px) and (max-width: 1360px) {
-    .workspace { grid-template-columns: 240px minmax(0, 1fr) 300px; }
+    .workspace { grid-template-columns: 240px minmax(0, 1fr) 310px; }
 }
+.workspace .playback-block { display: flex; flex-direction: column; gap: 14px; }
+.workspace .play-side { display: none; }
 .workspace .code-line { font-size: 12.4px; }
 /* Long lines wrap with a hanging indent instead of scrolling sideways, so the highlighted line is always fully visible. */
 .workspace .code-line .src { white-space: pre-wrap; overflow-wrap: anywhere; padding-left: 2ch; text-indent: -2ch; }
 .workspace .code-card { display: flex; flex-direction: column; min-height: 0; }
-.workspace .code-card > .code { max-height: 420px; }
+.workspace .code-card > .code { max-height: 620px; }
 @media (min-width: 1181px) {
-    /* Center column pinned below the header while the side columns scroll, whenever the visualizer, step, playback and
-       at least ~10 lines of code fit (app.js pinWhenFits toggles .pin and sizes it). The code card then takes the
-       remaining height and scrolls inside itself, following the active line. */
+    .workspace .play-inline { display: none; }
+    .workspace .play-side { display: flex; gap: 10px; }
+    /* Playback stacked to fit the narrow column: transport, then a full-width timeline, then the speed buttons. */
+    .workspace .play-side .message { min-height: 78px; padding: 12px 14px; }
+    .workspace .play-side .message p { font-size: 14px; }
+    .workspace .play-side .controls { flex-direction: column; align-items: stretch; gap: 10px; padding: 12px; }
+    .workspace .play-side .transport { justify-content: center; }
+    .workspace .play-side .timeline { min-width: 0; width: 100%; }
+    .workspace .play-side .timeline .count { min-width: 64px; }
+    .workspace .play-side .speed { justify-content: space-between; }
+    .workspace .play-side .speed button { flex: 1; padding: 0 2px; }
+    .workspace .panel-right .cx > div { min-width: 0; }
+
+    /* Center column (visualizer + code) pinned below the header while the side columns scroll, whenever the visualizer
+       and at least ~10 lines of code fit (app.js pinWhenFits toggles .pin and sizes it). The code card then takes all
+       the remaining height and scrolls inside itself, following the active line. */
     .workspace .panel-center > * { flex: none; }
     .workspace .panel-center.pin {
         position: sticky; top: var(--pin-top, 126px);
         max-height: var(--col-max, calc(100vh - var(--pin-top, 126px) - 18px));
     }
-    .workspace .panel-center.pin > .code-card { flex: 1 1 auto; min-height: 220px; overflow: hidden; } /* = app.js CODE_MIN */
+    .workspace .panel-center.pin > .code-card { flex: 1 1 auto; min-height: 220px; overflow: hidden; } /* = app.js codeMin */
     .workspace .panel-center.pin > .code-card > .code { flex: 1 1 auto; min-height: 0; max-height: none; }
-    /* Right column: Variables and Complexity stay in view. */
+    /* Right column: playback, Variables and Complexity stay in view. */
     .workspace .panel-right {
         position: sticky; top: var(--pin-top, 126px);
         max-height: var(--right-max, calc(100vh - var(--pin-top, 126px) - 18px));
         overflow-y: auto; scrollbar-width: thin;
     }
     /* Bars, trees, graphs and the stack scale with the column width and, on shorter windows, with the window height,
-       so the visualizer and a readable block of code fit on one screen. */
-    /* Budget: window height minus header, step, playback, gaps and ~300px of code (tall windows). */
+       so the visualizer leaves most of the column to the code. */
     .workspace .layout-bars .arr-track { --lane-h: clamp(110px, calc(100vh - 640px), 230px); }
     .workspace .gv-area { --u: max(3px, min(1cqw, 8.4px, calc((100vh - 760px) / var(--h)))); }
     .workspace .stage:has(.arr) .gv-area { --u: max(3px, min(1cqw, 8.4px, calc((100vh - 950px) / var(--h)))); }
     .workspace .layout-stack .arr-track { --slot: clamp(26px, calc((100vh - 760px) / var(--n)), 52px); }
 }
+/* Right column narrower than ~370px: complexity as a 2x2 grid so no box is clipped. */
+@media (min-width: 1181px) and (max-width: 1700px) {
+    .workspace .panel-right .cx { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 /* Short laptop screens: tighter spacing so more code lines fit (the source note is secondary). */
 @media (min-width: 1181px) and (max-height: 900px) {
     .workspace .panel-center.pin > .code-card { min-height: 160px; } /* = app.js codeMin on short screens */
     .workspace .gv { padding: 18px 12px 14px; }
-    /* Budget for short windows: ~160px of code, tighter spacing. */
     .workspace .layout-bars .arr-track { --lane-h: clamp(100px, calc(100vh - 690px), 230px); }
     .workspace .gv-area { --u: max(3px, min(1cqw, 8.4px, calc((100vh - 580px) / var(--h)))); }
     .workspace .stage:has(.arr) .gv-area { --u: max(3px, min(1cqw, 8.4px, calc((100vh - 770px) / var(--h)))); }
     .workspace .layout-stack .arr-track { --slot: clamp(22px, calc((100vh - 580px) / var(--n)), 52px); }
     .workspace .code-card .code-note { display: none; }
     .workspace .panel-center, .workspace .panel-right { gap: 10px; }
+    .workspace .play-side .message { min-height: 64px; padding: 10px 12px; }
+    .workspace .play-side .controls { gap: 8px; padding: 10px; }
     .workspace .panel-right > .box-card > header, .workspace .code-card > header { padding: 9px 14px; }
     .workspace .panel-right > .box-card > .body { padding: 10px 14px; }
 }

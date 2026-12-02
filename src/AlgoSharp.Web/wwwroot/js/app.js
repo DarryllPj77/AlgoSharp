@@ -48,8 +48,8 @@ export function focusElement(el) {
     el?.focus();
 }
 
-// Library visualizer: keep the center column (visualizer, step, playback, C# code) pinned below the header while the
-// side columns scroll, but only while the visualizer, step, playback and a usable code area (codeMin px) fit on screen;
+// Library visualizer: keep the center column (visualizer + C# code) pinned below the header while the side columns
+// scroll, but only while the visualizer and a usable code area (codeMin px) fit on screen;
 // otherwise the column scrolls normally. Both sticky columns are sized to the space left below their current top, so
 // they fit before scrolling (below the page title) and once pinned under the header.
 // Matches the code card's min-height in app.css (160px on windows up to 900px tall).
