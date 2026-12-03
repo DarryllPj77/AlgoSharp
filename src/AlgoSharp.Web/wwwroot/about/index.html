@@ -60,9 +60,29 @@
     main > #demo > .wrap > .demo-frame.fill { flex: none; height: auto; aspect-ratio: 16 / 9; }
     .demo-chapters { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: var(--s-6); }
   }
-  /* hero collage: real AlgoSharp screens, sized in % of the collage */
-  .ly-collage .ly-piece { border: 1px solid rgb(231 234 240 / .14); box-shadow: 0 1px 2px rgb(0 0 0 / .4), 0 24px 56px -24px rgb(0 0 0 / .8); }
-  .ly-collage .ly-piece > img { object-position: var(--pos, 50% 50%); }
+  /* hero: the headline row, then the run at its own size; the section grows past the first screen for it */
+  main > .hero.hero--play { height: auto; min-height: 100svh; }
+  main > .hero.hero--play > .wrap { height: auto; grid-template-rows: auto; }
+  main > .hero.hero--play > .wrap > .hero-text { height: auto; min-height: 0; }
+  .hero--play .hero-text { display: flex; flex-direction: column; gap: var(--s-7); }
+  .hero--play .hero__head > .hero__side { grid-column: 8 / -1; display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-5); }
+  .hero--play .hero__lead { max-width: 44ch; }
+  .hero--play .hero__head .btn { height: 56px; padding-inline: var(--s-6); }
+  .hero--play .hero-play { flex: none; height: auto; min-height: 0; margin: 0; display: grid; }
+  .hero-play > .ly-collage__set { position: relative; inset: auto; grid-area: 1 / 1; display: grid; grid-template-columns: minmax(0, 847fr) minmax(0, 382fr); column-gap: 16px; align-items: start; }
+  .hero-play .hp-main { display: grid; row-gap: 12px; }
+  .hero-play img { display: block; width: 100%; height: auto; max-width: none; border-radius: 14px; }
+  .hero-play > button.loop-pause.loop-pause { right: calc((100% - 16px) * .3108 + 28px); bottom: 12px; }
+  @media (max-width: 1023px) {
+    .hero--play .hero__head > .hero__side { grid-column: 1 / -1; }
+    .hero-play > .ly-collage__set { grid-template-columns: minmax(0, 1fr); row-gap: 12px; }
+    .hero-play .hp-side { max-width: 420px; }
+    .hero-play > button.loop-pause.loop-pause { right: 12px; }
+  }
+  @media (max-width: 639px) {
+    .hero-play .hp-code { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; border-radius: 14px; }
+    .hero-play .hp-code img { width: 760px; }
+  }
   /* the Library window: one real screenshot of a visualizer mid-run */
   .shot { margin-top: var(--s-7); border: 1px solid rgb(231 234 240 / .14); border-radius: var(--r-lg); overflow: hidden; background: var(--surface); }
   .shot img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
@@ -81,7 +101,6 @@
      button keeps its own width; the practice steps fit one screen */
   @media (min-width: 640px) and (max-width: 1023px) {
     #visualizers .panel { --p-h: calc(50svh - 260px); }
-    .hero--triptych .hero__cta .btn { width: auto; }
     #start:not(.is-live) .mo-pc__visual > img { aspect-ratio: 16 / 10; max-height: 27svh; }
     /* tablets: the wide screens at a readable size, scrolling sideways */
     .wide-shot { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; }
@@ -111,7 +130,7 @@
 </head>
 <body>
 <!-- type: software
-     deal: hero triptych, nav nav-centre, close close-type, footer footer-columns, rhythm surface-pairs, buttons pill,
+     deal: hero triptych (now a headline row over the full-size Bubble Sort run, at the client's request), nav nav-centre, close close-type, footer footer-columns, rhythm surface-pairs, buttons pill,
      mark: the client's own logo (logo.svg) in place of the dealt stack mark; palette: the client's own colours
      (start.mjs brand) in place of white-link-blue; type schibsted; grounds none; effect none (the client asked for
      restraint); moment pinned-chapters in #start. -->
@@ -138,32 +157,47 @@
 </header>
 
 <main id="top">
-  <section class="hero hero--triptych" data-enter aria-labelledby="hero-h">
-    <div class="wrap"><div class="hero-text grid hero__grid">
-      <div class="span-3">
+  <!-- hero: the headline row, then Bubble Sort itself at about 1:1, the chart, the C# and the variables of one step,
+       crossfading through four steps of the same run (fresh 2x captures of /visualize/bubble-sort at 1920x1080) -->
+  <section class="hero hero--play" data-enter aria-labelledby="hero-h">
+    <div class="wrap"><div class="hero-text">
+      <div class="hero__head">
         <h1 id="hero-h">Algorithm visualizer for C# coders</h1>
-        <p class="hero__lead">Watch 24 classic algorithms run as real C#, line by line. Then solve problems in your own code and replay every step it took.</p>
+        <div class="hero__side">
+          <p class="hero__lead">Watch 24 classic algorithms run as real C#, line by line. Then solve problems in your own code and replay every step it took.</p>
+          <a class="btn btn--primary" href="/visualize/bubble-sort">Try the visualizer</a>
+        </div>
       </div>
-      <div class="ly-collage span-6 start-4" role="img" aria-label="AlgoSharp screens: Bubble Sort with its C# code and variables, a Contains Duplicate solution being replayed, and Dijkstra's algorithm, a binary search tree and a hash table">
-        <!-- pieces wider than half the collage run edge to edge (on the container's lines when the collage is
-             full width on a tablet); the last piece of each set ends at 96% x 96%, where the pause disc sits -->
+      <div class="ly-collage hero-play" role="img" aria-label="Bubble Sort in AlgoSharp, four steps of one run: the bar chart with j and j+1 marked, the C# implementation with the current line highlighted, and the step, playback and variables i, j, a[j], a[j+1] and swapped">
         <div class="ly-collage__set is-on">
-          <div class="ly-piece" style="left: 0%; top: 0%; width: 100%; height: 40%"><img src="/about/img/bubble-stage.jpg" srcset="/about/img/bubble-stage-sm.jpg 1440w, /about/img/bubble-stage.jpg 1580w" sizes="(max-width: 1023px) 100vw, 1280px" alt=""></div>
-          <div class="ly-piece" style="left: 0%; top: 44%; width: 48%; height: 52%"><img src="/about/img/bubble-code.jpg" srcset="/about/img/bubble-code-sm.jpg 1440w, /about/img/bubble-code.jpg 1580w" sizes="(max-width: 1023px) 100vw, 1280px" alt="" style="--pos: 0% 50%"></div>
-          <div class="ly-piece" style="left: 52%; top: 44%; width: 44%; height: 52%"><img style="--pos: 0% 0%" src="/about/img/bubble-vars.jpg" srcset="/about/img/bubble-vars-sm.jpg 634w, /about/img/bubble-vars.jpg 634w" sizes="(max-width: 1023px) 100vw, 1280px" alt=""></div>
+          <div class="hp-main">
+            <img src="/about/img/hero-s12-stage.webp" srcset="/about/img/hero-s12-stage.webp 847w, /about/img/hero-s12-stage@2x.webp 1694w" sizes="(max-width: 1023px) 100vw, 880px" width="1694" height="738" alt="" fetchpriority="high" decoding="async">
+            <div class="hp-code"><img src="/about/img/hero-s12-code.webp" srcset="/about/img/hero-s12-code.webp 847w, /about/img/hero-s12-code@2x.webp 1694w" sizes="(max-width: 639px) 760px, (max-width: 1023px) 100vw, 880px" width="1694" height="938" alt="" fetchpriority="high" decoding="async"></div>
+          </div>
+          <div class="hp-side"><img src="/about/img/hero-s12-col.webp" srcset="/about/img/hero-s12-col.webp 382w, /about/img/hero-s12-col@2x.webp 764w" sizes="(max-width: 1023px) 420px, 400px" width="764" height="1392" alt="" fetchpriority="high" decoding="async"></div>
         </div>
         <div class="ly-collage__set" aria-hidden="true">
-          <div class="ly-piece" style="left: 0%; top: 0%; width: 100%; height: 56%"><img src="/about/img/solve-run.jpg" srcset="/about/img/solve-run-sm.jpg 1440w, /about/img/solve-run.jpg 2880w" sizes="(max-width: 1023px) 100vw, 1280px" alt="" style="--pos: 92% 30%"></div>
-          <div class="ly-piece" style="left: 0%; top: 60%; width: 48%; height: 36%"><img src="/about/img/solve-run.jpg" srcset="/about/img/solve-run-sm.jpg 1440w, /about/img/solve-run.jpg 2880w" sizes="(max-width: 1023px) 100vw, 1280px" alt="" style="--pos: 4% 92%"></div>
-          <div class="ly-piece" style="left: 52%; top: 60%; width: 44%; height: 36%"><img src="/about/img/bubble-play.jpg" srcset="/about/img/bubble-play-sm.jpg 634w, /about/img/bubble-play.jpg 634w" sizes="(max-width: 1023px) 100vw, 1280px" alt=""></div>
+          <div class="hp-main">
+            <img src="/about/img/hero-s13-stage.webp" srcset="/about/img/hero-s13-stage.webp 847w, /about/img/hero-s13-stage@2x.webp 1694w" sizes="(max-width: 1023px) 100vw, 880px" width="1694" height="738" alt="" loading="lazy" decoding="async">
+            <div class="hp-code"><img src="/about/img/hero-s13-code.webp" srcset="/about/img/hero-s13-code.webp 847w, /about/img/hero-s13-code@2x.webp 1694w" sizes="(max-width: 639px) 760px, (max-width: 1023px) 100vw, 880px" width="1694" height="938" alt="" loading="lazy" decoding="async"></div>
+          </div>
+          <div class="hp-side"><img src="/about/img/hero-s13-col.webp" srcset="/about/img/hero-s13-col.webp 382w, /about/img/hero-s13-col@2x.webp 764w" sizes="(max-width: 1023px) 420px, 400px" width="764" height="1392" alt="" loading="lazy" decoding="async"></div>
         </div>
         <div class="ly-collage__set" aria-hidden="true">
-          <div class="ly-piece" style="left: 0%; top: 0%; width: 100%; height: 48%"><img src="/about/img/dijkstra-stage.jpg" srcset="/about/img/dijkstra-stage.jpg 1580w" sizes="(max-width: 1023px) 100vw, 1280px" alt=""></div>
-          <div class="ly-piece" style="left: 0%; top: 52%; width: 48%; height: 44%"><img src="/about/img/hash-table-stage.jpg" srcset="/about/img/hash-table-stage.jpg 1580w" sizes="(max-width: 1023px) 100vw, 1280px" alt=""></div>
-          <div class="ly-piece" style="left: 52%; top: 52%; width: 44%; height: 44%"><img src="/about/img/bst-stage.jpg" srcset="/about/img/bst-stage.jpg 1580w" sizes="(max-width: 1023px) 100vw, 1280px" alt=""></div>
+          <div class="hp-main">
+            <img src="/about/img/hero-s22-stage.webp" srcset="/about/img/hero-s22-stage.webp 847w, /about/img/hero-s22-stage@2x.webp 1694w" sizes="(max-width: 1023px) 100vw, 880px" width="1694" height="738" alt="" loading="lazy" decoding="async">
+            <div class="hp-code"><img src="/about/img/hero-s22-code.webp" srcset="/about/img/hero-s22-code.webp 847w, /about/img/hero-s22-code@2x.webp 1694w" sizes="(max-width: 639px) 760px, (max-width: 1023px) 100vw, 880px" width="1694" height="938" alt="" loading="lazy" decoding="async"></div>
+          </div>
+          <div class="hp-side"><img src="/about/img/hero-s22-col.webp" srcset="/about/img/hero-s22-col.webp 382w, /about/img/hero-s22-col@2x.webp 764w" sizes="(max-width: 1023px) 420px, 400px" width="764" height="1392" alt="" loading="lazy" decoding="async"></div>
+        </div>
+        <div class="ly-collage__set" aria-hidden="true">
+          <div class="hp-main">
+            <img src="/about/img/hero-s33-stage.webp" srcset="/about/img/hero-s33-stage.webp 847w, /about/img/hero-s33-stage@2x.webp 1694w" sizes="(max-width: 1023px) 100vw, 880px" width="1694" height="738" alt="" loading="lazy" decoding="async">
+            <div class="hp-code"><img src="/about/img/hero-s33-code.webp" srcset="/about/img/hero-s33-code.webp 847w, /about/img/hero-s33-code@2x.webp 1694w" sizes="(max-width: 639px) 760px, (max-width: 1023px) 100vw, 880px" width="1694" height="938" alt="" loading="lazy" decoding="async"></div>
+          </div>
+          <div class="hp-side"><img src="/about/img/hero-s33-col.webp" srcset="/about/img/hero-s33-col.webp 382w, /about/img/hero-s33-col@2x.webp 764w" sizes="(max-width: 1023px) 420px, 400px" width="764" height="1392" alt="" loading="lazy" decoding="async"></div>
         </div>
       </div>
-      <div class="span-3 start-10 hero__cta"><a class="btn btn--primary" href="/visualize/bubble-sort">Try the visualizer</a></div>
     </div></div>
   </section>
 
