@@ -69,34 +69,35 @@
   #visualizers .panel { --p-h: 300px; background: #131721; }
   #visualizers .panel .frame__img { object-fit: contain; }
   #visualizers .panel .frame__img, #start .panel .frame__img { object-position: var(--pos, 50% 50%); }
-  #start .panel { --p-h: 260px; }
-  .split-shot { border: 1px solid rgb(231 234 240 / .14); border-radius: var(--r-lg); overflow: hidden; aspect-ratio: 5 / 4; }
-  .split-shot img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
-  .mo-pc__visual img { object-position: 50% 0; }
+  /* practice and import: a real screen at its own aspect ratio, never stretched or cropped */
+  .wide-shot { margin-top: var(--s-7); border: 1px solid rgb(231 234 240 / .14); border-radius: var(--r-lg); overflow: hidden; background: var(--surface); box-shadow: 0 24px 64px -32px rgb(0 0 0 / .8); }
+  .wide-shot img { display: block; width: 100%; height: auto; }
+  .wide-shot:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  /* start: the screen takes two thirds of the row, each step a whole 16:10 screen */
+  #start .mo-pc__visual > img { object-position: 50% 0; }
+  main #start[data-moment].is-live > .mo-pc__grid { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); }
+  #start.is-live .mo-pc__visuals { aspect-ratio: 16 / 10; border: 1px solid rgb(231 234 240 / .14); border-radius: var(--r-lg); overflow: hidden; background: var(--surface); }
   /* tablets: card panels sized so each group fits its screen; the three start steps stay side by side; the hero's
      button keeps its own width; the practice steps fit one screen */
   @media (min-width: 640px) and (max-width: 1023px) {
     #visualizers .panel { --p-h: calc(50svh - 260px); }
-    #start .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    #start .grid > * { grid-column: auto; }
-    #start .panel { --p-h: 40svh; }
     .hero--triptych .hero__cta .btn { width: auto; }
-    .split-shot { aspect-ratio: 16 / 9; }
-    #practice:not(.is-live) .mo-pc__visual > img { max-height: 19svh; }
-    main > #practice[data-moment]:not(.is-live) { height: 100svh; }
+    #start:not(.is-live) .mo-pc__visual > img { aspect-ratio: 16 / 10; max-height: 27svh; }
+    /* tablets: the wide screens at a readable size, scrolling sideways */
+    .wide-shot { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; }
+    .wide-shot img { width: 1140px; max-width: none; }
   }
   @media (max-width: 639px) {
     .nav__actions .nav__link { display: none; }
     .nav .nav__bar .nav__actions { margin-left: auto; }
-    .split-shot { aspect-ratio: 5 / 4; }
-    .split-shot img { object-position: 30% 20%; }
+    /* phones: the wide screens keep a readable size and scroll sideways */
+    .wide-shot { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; }
+    .wide-shot img { width: 900px; max-width: none; }
     .shot.fill { height: auto; flex: none; }
     .shot.fill img { height: auto; }
-    #start { --hm: 2; }
-    #start .panel { --p-h: 250px; }
-    /* phone: the three practice steps fill two screens, each with a 4:3 picture */
-    #practice:not(.is-live) .mo-pc__visual > img { aspect-ratio: 4 / 3; max-height: 32svh; }
-    main > #practice[data-moment]:not(.is-live) { height: 200lvh; }
+    /* phone: the three start steps fill two screens, each with a 16:10 picture */
+    #start:not(.is-live) .mo-pc__visual > img { aspect-ratio: 16 / 10; max-height: 32svh; }
+    main > #start[data-moment]:not(.is-live) { height: 200lvh; }
     .shot { aspect-ratio: 1440 / 828; }
     .footer__lede { display: none; }
   }
@@ -113,7 +114,7 @@
      deal: hero triptych, nav nav-centre, close close-type, footer footer-columns, rhythm surface-pairs, buttons pill,
      mark: the client's own logo (logo.svg) in place of the dealt stack mark; palette: the client's own colours
      (start.mjs brand) in place of white-link-blue; type schibsted; grounds none; effect none (the client asked for
-     restraint); moment pinned-chapters in #practice. -->
+     restraint); moment pinned-chapters in #start. -->
 <header class="nav nav--centre">
   <div class="wrap nav__bar">
     <a class="skip-link" href="#top">Skip to content</a>
@@ -239,68 +240,58 @@
     </div>
   </section>
 
-  <!-- pinned-chapters (moments.md): two screens; three steps, one real screen each -->
-  <section class="section" id="practice" style="--h: 2" data-moment="pinned-chapters" aria-labelledby="practice-h">
+  <!-- practice: one full row of the real problem grid, close to 1:1 on a laptop -->
+  <section class="section" id="practice" aria-labelledby="practice-h">
+    <div class="wrap">
+      <div class="grid grid--top">
+        <h2 class="span-5" id="practice-h">28 practice problems in your own C#</h2>
+        <div class="span-6 start-7 stack-4">
+          <p class="muted">Easy problems inspired by LeetCode, from Two Sum to Climbing Stairs, grouped by topic. Write any correct C#, run every test case and replay each line, condition and variable. Then race it against an optimized version.</p>
+          <a class="link" href="/problems">Browse the problems</a>
+        </div>
+      </div>
+      <div class="wide-shot" tabindex="0" role="region" aria-label="Problem grid screenshot, scrolls sideways on small screens"><img src="/about/img/problems-grid.webp" srcset="/about/img/problems-grid.webp 1232w, /about/img/problems-grid@2x.webp 2464w" sizes="(max-width: 639px) 900px, (max-width: 1023px) 1140px, 1232px" width="2464" height="938" alt="The Problem Solving page: the topic filters, a search box, and the cards for Contains Duplicate, Valid Anagram, Two Sum and Valid Palindrome with their difficulty and topics" loading="lazy" decoding="async"></div>
+    </div>
+  </section>
+
+  <!-- import: the Review step at full width, every field readable -->
+  <section class="section ground-surface" id="import" aria-labelledby="import-h">
+    <div class="wrap">
+      <div class="grid grid--top">
+        <h2 class="span-5" id="import-h">Import exercises from your own lessons</h2>
+        <div class="span-6 start-7 stack-4">
+          <p class="muted">Copy the AlgoSharp prompt into ChatGPT, Claude or Gemini with your lesson, then paste the JSON it returns. Every problem opens for review before anything is saved to My Problems.</p>
+          <a class="link" href="/problems/import">See the import page</a>
+        </div>
+      </div>
+      <div class="wide-shot" tabindex="0" role="region" aria-label="Import review screenshot, scrolls sideways on small screens"><img src="/about/img/import-review.webp" srcset="/about/img/import-review.webp 1280w, /about/img/import-review@2x.webp 2560w" sizes="(max-width: 639px) 900px, (max-width: 1023px) 1140px, 1280px" width="2560" height="1280" alt="The Review 2 problems step of an import: Find the Largest Number with its title, level 3, difficulty Easy, category Arrays, concepts, lesson, description and the example [4, 9, 2, 7] returning 9" loading="lazy" decoding="async"></div>
+    </div>
+  </section>
+
+  <!-- pinned-chapters (moments.md): two screens; three steps, one whole 16:10 screen each -->
+  <section class="section ground-surface" id="start" style="--h: 2" data-moment="pinned-chapters" aria-labelledby="start-h">
     <div class="wrap mo-pc__grid">
       <div class="mo-pc__text">
-        <h2 id="practice-h">28 practice problems in your own C#</h2>
+        <h2 id="start-h">Start in 3 steps</h2>
         <ol class="mo-pc__steps">
           <li class="mo-pc__step">
-            <h3>Pick a problem inspired by LeetCode</h3>
-            <p>Easy problems from Two Sum to Climbing Stairs, grouped by topic, each with examples and test cases.</p>
-            <figure class="mo-pc__visual"><img src="/about/img/problems.jpg" srcset="/about/img/problems-sm.jpg 1440w, /about/img/problems.jpg 2880w" sizes="(max-width: 1023px) 100vw, 1280px" alt="The Problem Solving page with problem cards for Contains Duplicate, Valid Anagram, Two Sum and Valid Palindrome" width="2880" height="1656"></figure>
+            <h3>Open the Library</h3>
+            <p>All 24 visualizers, from sorting to graphs, work without an account.</p>
+            <figure class="mo-pc__visual"><img src="/about/img/step-library.webp" srcset="/about/img/step-library.webp 1280w, /about/img/step-library@2x.webp 2560w" sizes="(max-width: 1023px) 100vw, 66vw" width="2560" height="1600" alt="The AlgoSharp Library with the algorithm cards grouped by topic" loading="lazy" decoding="async"></figure>
           </li>
           <li class="mo-pc__step">
-            <h3>Write it, run it, replay it</h3>
-            <p>Type any correct C# in the Monaco editor. Run and visualize checks every test case and replays each line, condition and variable.</p>
-            <figure class="mo-pc__visual"><img src="/about/img/solve-run.jpg" srcset="/about/img/solve-run-sm.jpg 1440w, /about/img/solve-run.jpg 2880w" sizes="(max-width: 1023px) 100vw, 1280px" alt="Contains Duplicate solved with two nested loops: 5 of 5 tests passed and the array shown with the i and j pointers" width="2880" height="1656"></figure>
+            <h3>Create an account</h3>
+            <p>A username, an email and a password. Solve It and My Problems need one.</p>
+            <figure class="mo-pc__visual"><img src="/about/img/step-register.webp" srcset="/about/img/step-register.webp 1280w, /about/img/step-register@2x.webp 2560w" sizes="(max-width: 1023px) 100vw, 66vw" width="2560" height="1600" alt="The Create your account form with username, email and password fields" loading="lazy" decoding="async"></figure>
           </li>
           <li class="mo-pc__step">
-            <h3>Compare it with an optimized version</h3>
-            <p>Reveal a reference solution in its own tab, race both on the same inputs and see how the work grows with n.</p>
-            <figure class="mo-pc__visual"><img src="/about/img/race.jpg" srcset="/about/img/race-sm.jpg 1440w, /about/img/race.jpg 2880w" sizes="(max-width: 1023px) 100vw, 1280px" alt="The algorithm race comparing the nested-loop solution with a hash set solution: execution time, operations and condition checks" width="2880" height="1656"></figure>
+            <h3>Solve your first problem</h3>
+            <p>Write C#, press Run and visualize, then step through every line it ran.</p>
+            <figure class="mo-pc__visual"><img src="/about/img/step-solve.webp" srcset="/about/img/step-solve.webp 1280w, /about/img/step-solve@2x.webp 2560w" sizes="(max-width: 1023px) 100vw, 66vw" width="2560" height="1600" alt="Contains Duplicate solved with two nested loops: 5 of 5 tests passed and the array replayed with the i and j pointers" loading="lazy" decoding="async"></figure>
           </li>
         </ol>
       </div>
       <div class="mo-pc__visuals frame"></div>
-    </div>
-  </section>
-
-  <section class="section ground-surface" id="import" aria-labelledby="import-h">
-    <div class="wrap grid grid--top">
-      <div class="span-5 stack-5">
-        <h2 id="import-h">Import exercises from your own lessons</h2>
-        <p class="t-lead">Copy the AlgoSharp prompt into ChatGPT, Claude or Gemini with your lesson, then paste the JSON it returns.</p>
-        <p>Every problem opens for review before anything is saved to My Problems. Practice runs show your output next to the lesson's expected value.</p>
-        <a class="link" href="/problems/import">See the import page</a>
-      </div>
-      <div class="split-shot frame--split span-6 start-7"><img src="/about/img/import-review.jpg" srcset="/about/img/import-review-sm.jpg 1440w, /about/img/import-review.jpg 2880w" sizes="(max-width: 1023px) 100vw, 1280px" alt="The Review 2 problems step of an import, with the title, level, difficulty, concepts and examples of Find the Largest Number" loading="lazy"></div>
-    </div>
-  </section>
-
-  <section class="section ground-surface" id="start" aria-labelledby="start-h">
-    <div class="wrap">
-      <div class="section-head"><h2 id="start-h">Start in 3 steps</h2></div>
-      <div class="grid">
-        <article class="card card--row card--open span-4">
-          <span class="step-num">1</span>
-          <h3>Open the Library</h3>
-          <p>All 24 visualizers work without an account.</p>
-          <div class="panel"><img class="frame__img" src="/about/img/library-grid.jpg" srcset="/about/img/library-grid-sm.jpg 1440w, /about/img/library-grid.jpg 2880w" sizes="(max-width: 1023px) 100vw, 50vw" alt="The AlgoSharp home page with the algorithm library cards" style="--pos: 50% 70%" loading="lazy"></div>
-        </article>
-        <article class="card card--row card--open span-4">
-          <span class="step-num">2</span>
-          <h3>Create an account</h3>
-          <p>A username, an email and a password. Solve It and My Problems need one.</p>
-          <div class="panel"><img class="frame__img" src="/about/img/register.jpg" srcset="/about/img/register-sm.jpg 1440w, /about/img/register.jpg 2880w" sizes="(max-width: 1023px) 100vw, 50vw" alt="The Create your account form with username, email and password fields" style="--pos: 50% 40%" loading="lazy"></div>
-        </article>
-        <article class="card card--row card--open span-4">
-          <span class="step-num">3</span>
-          <h3>Solve your first problem</h3>
-          <p>Write C#, press Run and visualize, then step through it.</p>
-          <div class="panel"><img class="frame__img" src="/about/img/solve-optimized.jpg" srcset="/about/img/solve-optimized-sm.jpg 1440w, /about/img/solve-optimized.jpg 2880w" sizes="(max-width: 1023px) 100vw, 50vw" alt="Contains Duplicate with the optimized hash set solution running in its own tab" style="--pos: 30% 90%" loading="lazy"></div>
-        </article>
-      </div>
     </div>
   </section>
 
