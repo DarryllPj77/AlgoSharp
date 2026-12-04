@@ -1,0 +1,46 @@
+# Netlify: the AlgoSharp showcase (landing page) only.
+# The app itself (Library, visualizers, Solve It, My Problems, accounts) is a Blazor Server app in Docker and
+# stays on Render (render.yaml): Netlify serves static files and cannot run it. Every app link on the
+# showcase (/library, /visualize/..., /problems/..., /account/...) is sent on to the Render app below.
+
+[build]
+  # Publish only the showcase folder, never the rest of the app's wwwroot.
+  command = "rm -rf .netlify-dist && mkdir -p .netlify-dist && cp -R src/AlgoSharp.Web/wwwroot/about .netlify-dist/about"
+  publish = ".netlify-dist"
+
+# The landing page at the site root (its assets use absolute /about/... paths).
+[[redirects]]
+  from = "/"
+  to = "/about/index.html"
+  status = 200
+
+# Anything that is not a showcase file belongs to the app: open it on Render.
+# (Netlify serves an existing file first, so /about/... is never redirected.)
+[[redirects]]
+  from = "/*"
+  to = "https://algosharp.onrender.com/:splat"
+  status = 302
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+
+# Screenshots, the demo video and the page kit change rarely: let browsers keep them for a week / a day.
+[[headers]]
+  for = "/about/img/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"
+
+[[headers]]
+  for = "/about/media/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"
+
+[[headers]]
+  for = "/about/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=86400"
