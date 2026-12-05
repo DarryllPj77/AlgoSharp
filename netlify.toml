@@ -52,6 +52,32 @@
   to = "/index.html"
   status = 200
 
+# Accounts: Neon Auth in the browser.
+[[redirects]]
+  from = "/account"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/account/login"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/account/register"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/account/forgot-password"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/account/reset-password"
+  to = "/index.html"
+  status = 200
+
 [[redirects]]
   from = "/not-found"
   to = "/index.html"

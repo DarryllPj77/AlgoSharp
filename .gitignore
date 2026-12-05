@@ -480,3 +480,7 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# Netlify build output (scripts/netlify-build.sh)
+.netlify-dist/
+.netlify-publish/

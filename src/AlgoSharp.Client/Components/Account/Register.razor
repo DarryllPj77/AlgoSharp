@@ -1,0 +1,67 @@
+@page "/account/register"
+@using System.ComponentModel.DataAnnotations
+@inject NeonAuth Auth
+@inject NavigationManager Nav
+
+<PageTitle>Create an account · AlgoSharp</PageTitle>
+
+<AuthShell Title="Create your account" Subtitle="Save your code and progress, and pick up where you left off." Error="@error">
+    <ChildContent>
+        <EditForm Model="input" OnValidSubmit="SignUp" novalidate>
+            <DataAnnotationsValidator />
+            <div class="field">
+                <label for="name">Name</label>
+                <InputText id="name" @bind-Value="input.Name" autocomplete="name" autofocus />
+                <ValidationMessage For="() => input.Name" class="field-error" />
+            </div>
+            <div class="field">
+                <label for="email">Email</label>
+                <InputText id="email" type="email" @bind-Value="input.Email" autocomplete="email" />
+                <ValidationMessage For="() => input.Email" class="field-error" />
+            </div>
+            <PasswordField Id="password" Label="Password" @bind-Value="input.Password" Autocomplete="new-password" Hint="At least 8 characters." />
+            <PasswordField Id="confirm" Label="Confirm password" @bind-Value="input.Confirm" Autocomplete="new-password" MatchId="password" />
+            <button type="submit" class="btn btn-primary auth-submit" disabled="@busy">@(busy ? "Creating…" : "Create account")</button>
+        </EditForm>
+    </ChildContent>
+    <Footer>
+        <span>Already have an account? <a href="@LoginHref">Sign in</a></span>
+    </Footer>
+</AuthShell>
+
+@code {
+    private sealed class Model
+    {
+        [Required(ErrorMessage = "Enter your name."), StringLength(64)]
+        public string Name { get; set; } = "";
+
+        [Required(ErrorMessage = "Enter your email."), EmailAddress(ErrorMessage = "Enter a valid email."), StringLength(256)]
+        public string Email { get; set; } = "";
+
+        [Required(ErrorMessage = "Choose a password."), StringLength(128, MinimumLength = 8, ErrorMessage = "Use at least 8 characters.")]
+        public string? Password { get; set; } = "";
+
+        [Compare(nameof(Password), ErrorMessage = "The passwords don't match.")]
+        public string? Confirm { get; set; } = "";
+    }
+
+    [SupplyParameterFromQuery] private string? ReturnUrl { get; set; }
+
+    private readonly Model input = new();
+    private bool busy;
+    private string? error;
+
+    private string Safe => NeonAuth.SafeReturn(ReturnUrl);
+    private string LoginHref => ReturnUrl is null ? "/account/login" : $"/account/login?returnUrl={Uri.EscapeDataString(Safe)}";
+
+    private async Task SignUp()
+    {
+        busy = true;
+        error = null;
+        var r = await Auth.SignUpAsync(input.Name.Trim(), input.Email.Trim(), input.Password ?? "");
+        input.Password = input.Confirm = "";
+        busy = false;
+        if (!r.Ok) { error = r.Error; return; }
+        Nav.NavigateTo(Safe);
+    }
+}
