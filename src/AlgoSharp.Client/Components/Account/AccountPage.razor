@@ -23,6 +23,18 @@
                 <button type="submit" class="btn" disabled="@busy">Save name</button>
             </EditForm>
 
+            <h2 class="auth-section">Username</h2>
+            <EditForm Model="uname" OnValidSubmit="SaveUsername" FormName="username" novalidate>
+                <DataAnnotationsValidator />
+                <div class="field">
+                    <label for="username">Username</label>
+                    <InputText id="username" @bind-Value="uname.Username" autocomplete="username" autocapitalize="none" spellcheck="false" />
+                    <span class="field-hint">@(currentUsername is null ? "Choose one to sign in with it instead of your email." : "You can sign in with this or your email.")</span>
+                    <ValidationMessage For="() => uname.Username" class="field-error" />
+                </div>
+                <button type="submit" class="btn" disabled="@busy">@(currentUsername is null ? "Set username" : "Save username")</button>
+            </EditForm>
+
             <h2 class="auth-section">Change password</h2>
             <EditForm Model="pw" OnValidSubmit="ChangePassword" FormName="password" novalidate>
                 <DataAnnotationsValidator />
@@ -46,6 +58,12 @@
         public string Name { get; set; } = "";
     }
 
+    private sealed class UsernameModel
+    {
+        [Required(ErrorMessage = "Choose a username."), RegularExpression(NeonAuth.UsernamePattern, ErrorMessage = NeonAuth.UsernameRule)]
+        public string Username { get; set; } = "";
+    }
+
     private sealed class PasswordModel
     {
         [Required(ErrorMessage = "Enter your current password."), StringLength(128)]
@@ -62,12 +80,24 @@
     private bool loaded, busy;
     private string? error, notice;
     private readonly NameModel name = new();
+    private readonly UsernameModel uname = new();
+    private string? currentUsername;
+
+    [SupplyParameterFromQuery(Name = "username")] private string? UsernameHint { get; set; }
     private readonly PasswordModel pw = new();
 
     protected override async Task OnInitializedAsync()
     {
         user = await Auth.UserAsync();
         name.Name = user?.Name ?? "";
+        if (user is not null)
+        {
+            var u = await Auth.MyUsernameAsync();
+            currentUsername = u.Ok ? u.Value : null;
+            uname.Username = currentUsername ?? "";
+            if (UsernameHint == "retry" && currentUsername is null)
+                error = "Your account is ready, but that username was taken. Choose another below.";
+        }
         loaded = true;
     }
 
@@ -79,6 +109,16 @@
         if (!r.Ok) { error = r.Error; return; }
         user = await Auth.UserAsync();
         notice = "Name saved.";
+    }
+
+    private async Task SaveUsername()
+    {
+        busy = true; error = notice = null;
+        var r = await Auth.SetUsernameAsync(uname.Username.Trim());
+        busy = false;
+        if (!r.Ok) { error = r.Error; return; }
+        currentUsername = r.Value;
+        notice = "Username saved.";
     }
 
     private async Task ChangePassword()

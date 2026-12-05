@@ -5,6 +5,10 @@
   command = "bash scripts/netlify-build.sh"
   publish = ".netlify-dist"
 
+# Sign in with a username (netlify/functions/username-sign-in.mjs). Needs the secret USERNAME_LOOKUP_DATABASE_URL.
+[functions]
+  directory = "netlify/functions"
+
 # The landing page at the site root (forced: the app's own index.html also sits at the root).
 [[redirects]]
   from = "/"

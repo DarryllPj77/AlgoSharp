@@ -5,7 +5,7 @@
 
 <PageTitle>Sign in · AlgoSharp</PageTitle>
 
-<AuthShell Title="Welcome back" Subtitle="Sign in with your email." Error="@error" Notice="@Notice">
+<AuthShell Title="Welcome back" Subtitle="Sign in with your email or username." Error="@error" Notice="@Notice">
     <ChildContent>
         @if (user is not null)
         {
@@ -20,9 +20,9 @@
             <EditForm Model="input" OnValidSubmit="SignIn" novalidate>
                 <DataAnnotationsValidator />
                 <div class="field">
-                    <label for="email">Email</label>
-                    <InputText id="email" type="email" @bind-Value="input.Email" autocomplete="username" autofocus />
-                    <ValidationMessage For="() => input.Email" class="field-error" />
+                    <label for="email">Email or username</label>
+                    <InputText id="email" @bind-Value="input.Login" autocomplete="username" autocapitalize="none" spellcheck="false" autofocus />
+                    <ValidationMessage For="() => input.Login" class="field-error" />
                 </div>
                 <PasswordField Id="password" Label="Password" @bind-Value="input.Password" Autocomplete="current-password">
                     <Aside><a href="/account/forgot-password">Forgot it?</a></Aside>
@@ -45,8 +45,9 @@
 @code {
     private sealed class Model
     {
-        [Required(ErrorMessage = "Enter your email."), EmailAddress(ErrorMessage = "Enter a valid email."), StringLength(256)]
-        public string Email { get; set; } = "";
+        [Required(ErrorMessage = "Enter your email or username."), StringLength(256)]
+        [RegularExpression(@"^\s*(\S+@\S+\.\S+|[A-Za-z0-9._-]{3,32})\s*$", ErrorMessage = "Enter your email, or a username of 3 to 32 letters, digits, dots, dashes or underscores.")]
+        public string Login { get; set; } = "";
 
         [Required(ErrorMessage = "Enter your password."), StringLength(128)]
         public string? Password { get; set; } = "";
@@ -80,10 +81,21 @@
     {
         busy = true;
         error = null;
-        var r = await Auth.SignInAsync(input.Email.Trim(), input.Password ?? "");
+        string login = input.Login.Trim();
+        bool byEmail = login.Contains('@');
+        var r = byEmail
+            ? await Auth.SignInAsync(login, input.Password ?? "")
+            : await Auth.SignInWithUsernameAsync(login, input.Password ?? "");
         input.Password = "";
         busy = false;
-        if (!r.Ok) { error = r.Error is { } e && e.Contains("invalid", StringComparison.OrdinalIgnoreCase) ? "Wrong email or password. If you had an account before December 2026, reset your password once." : r.Error; return; }
+        if (!r.Ok)
+        {
+            bool wrong = r.Error is { } e && (e.Contains("invalid", StringComparison.OrdinalIgnoreCase) || e.StartsWith("Wrong", StringComparison.Ordinal));
+            error = wrong
+                ? (byEmail ? "Wrong email or password." : "Wrong username or password.") + " If you had an account before December 2026, reset your password once."
+                : r.Error;
+            return;
+        }
         Nav.NavigateTo(Safe);
     }
 }
