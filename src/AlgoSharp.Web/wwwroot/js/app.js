@@ -102,12 +102,13 @@ export function pinWhenFits(selector) {
     update();
 }
 
-// Library visualizer, focus mode: magnify whatever canvas the stage shows (graph, tree, array, list, table, map, and any
-// added later) so it fills the stage. Works on any content: the drawing is laid out at width W/k and scaled by k, so
-// width-filling canvases keep their proportions and fixed-width ones are only enlarged as far as they still fit.
-// CSS decides when it applies: it only runs while the box has a height and its inner element is position: absolute
-// (.workspace.focus at 1400px and wider); otherwise any scale is removed. Never shrinks below 1, at most maxScale.
-const maxScale = 2.6;
+// Library visualizer, focus mode: size whatever canvas the stage shows (graph, tree, array, stack, list, table, map,
+// and any added later) to the stage. The drawing is laid out at width W/k and scaled by k, so width-filling canvases
+// keep their proportions and fixed-size ones grow only as far as they still fit. k is at most maxScale; a drawing that
+// would need shrinking below minScale is shown at full size instead and the stage scrolls both ways (.scroll).
+// CSS decides when it applies: only while the box has a height and its inner element is position: absolute
+// (.workspace.focus at 1400px and wider); otherwise any scale is removed.
+const maxScale = 2.6, minScale = 0.8;
 export function fitStage(selector) {
     const box = document.querySelector(selector);
     if (!box || box.dataset.fitWatch) return;
@@ -115,29 +116,55 @@ export function fitStage(selector) {
     const inner = box.firstElementChild;
     if (!inner) return;
     let frame = 0, lastKey = "";
-    const reset = () => { inner.style.width = ""; inner.style.transform = ""; box.classList.remove("fitted"); lastKey = ""; };
-    // Some canvases scroll sideways themselves (.gv, .ll-wrap, .tbl-wrap): count their overflow too.
-    const overflows = () => [inner, ...inner.children, ...[...inner.children].flatMap(c => [...c.children])]
-        .some(el => el.scrollWidth - el.clientWidth > 1);
-    const layout = (k, W) => { inner.style.width = `${W / k}px`; return inner.offsetHeight; };
+    const reset = () => {
+        inner.style.width = ""; inner.style.transform = "";
+        box.classList.remove("fitted", "scroll"); lastKey = "";
+    };
+    // Size the drawing needs when laid out at width L, in unscaled px: the furthest right and bottom edge of anything
+    // inside that draws something (text or a leaf, or a box with a border or background; invisible layout boxes are
+    // skipped), since content can spill out of its box (a long list, a wide table). Rects include the current
+    // transform, so they're divided by the scale in effect right now (mid-transition too).
+    const paints = (el) => {
+        const cs = getComputedStyle(el);
+        return parseFloat(cs.borderTopWidth) > 0 || parseFloat(cs.borderLeftWidth) > 0
+            || (cs.backgroundColor !== "rgba(0, 0, 0, 0)" && cs.backgroundColor !== "transparent")
+            || cs.backgroundImage !== "none";
+    };
+    const measure = (L) => {
+        inner.style.width = `${L}px`;
+        const k = new DOMMatrixReadOnly(getComputedStyle(inner).transform).a || 1;
+        const r0 = inner.getBoundingClientRect();
+        let right = 0, bottom = 0;
+        for (const el of inner.querySelectorAll("*")) {
+            const r = el.getBoundingClientRect();
+            if (!r.width && !r.height) continue;
+            if (el.firstElementChild && !paints(el)) continue; // an invisible layout box, often wider than its drawing
+            if (r.right > right) right = r.right;
+            if (r.bottom > bottom) bottom = r.bottom;
+        }
+        return {
+            w: Math.max(inner.offsetWidth, (right - r0.left) / k),
+            h: Math.max(inner.offsetHeight, (bottom - r0.top) / k),
+        };
+    };
     const fit = () => {
         frame = 0;
         if (!box.isConnected) { stop(); return; }
         const W = box.clientWidth, H = box.clientHeight;
         if (!W || !H || getComputedStyle(inner).position !== "absolute") { reset(); return; }
-        let k = 1, h = layout(1, W);
-        if (h > 0 && h < H) {
-            k = Math.min(maxScale, H / h);
-            // Narrower layout can make the content taller (wrapping) or overflow sideways: step back until it fits.
-            for (let i = 0; i < 12 && k > 1; i++) {
-                h = layout(k, W);
-                if (h * k <= H + 0.5 && !overflows()) break;
-                k = Math.max(1, Math.min(k - 0.08, H / h));
-            }
-            h = layout(k, W);
+        let m = measure(W);
+        let k = m.h > 0 ? Math.min(maxScale, H / m.h) : 1;
+        let fits = false;
+        for (let i = 0; i < 14 && k >= minScale; i++) {
+            m = measure(W / k);
+            if (m.h * k <= H + 0.5 && m.w <= W / k + 1) { fits = true; break; }
+            k = Math.min(k * 0.94, H / m.h, (W / m.w) * k);
         }
-        const top = Math.max(0, (H - h * k) / 2);
-        const key = `${W}|${H}|${k.toFixed(3)}|${Math.round(top)}`;
+        let top = 0;
+        if (fits) top = Math.max(0, (H - m.h * k) / 2);
+        else { k = 1; m = measure(W); } // too big to fit legibly: full size, the stage scrolls
+        box.classList.toggle("scroll", !fits);
+        const key = `${W}|${H}|${k.toFixed(3)}|${Math.round(top)}|${fits}`;
         if (key !== lastKey) {
             inner.style.transform = `translate(0, ${top}px) scale(${k})`;
             lastKey = key;
@@ -148,7 +175,11 @@ export function fitStage(selector) {
     const ro = new ResizeObserver(schedule);
     ro.observe(box);
     ro.observe(inner);
-    const stop = () => { ro.disconnect(); window.removeEventListener("resize", schedule); };
+    // Content can grow past the wrapper without resizing it (a longer list, a new table row): refit when nodes
+    // come or go. Batched to one fit per frame.
+    const mo = new MutationObserver(schedule);
+    mo.observe(inner, { childList: true, subtree: true });
+    const stop = () => { ro.disconnect(); mo.disconnect(); window.removeEventListener("resize", schedule); };
     window.addEventListener("resize", schedule, { passive: true });
     schedule();
 }
