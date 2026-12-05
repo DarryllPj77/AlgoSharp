@@ -46,6 +46,9 @@ else
             <section class="panel-center">
                 <div class="stage" style="--dur:@(player.AnimationMs)ms">
                     <StateLegend Kind="@def.Slug" />
+                    @* stage-fit: in focus mode app.js fitStage magnifies everything inside to fill the stage, so new
+                       canvases only need to be placed in here. *@
+                    <div class="stage-fit"><div class="stage-fit-inner">
                     @if (Current?.Graph is { } graph)
                     {
                         <GraphCanvas Frame="graph" />
@@ -62,6 +65,7 @@ else
                     {
                         <ListCanvas Frame="list" />
                     }
+                    </div></div>
                 </div>
 
                 @* Tablets and phones: step + playback directly under the visualizer (wide screens show it in the right column). *@
@@ -301,6 +305,9 @@ else
                 StateHasChanged();
             }
             await module.InvokeVoidAsync("pinWhenFits", ".workspace .panel-center");
+            // Optional enhancement: a stale cached app.js without fitStage must not break the page.
+            try { await module.InvokeVoidAsync("fitStage", ".workspace .stage-fit"); }
+            catch (JSException) { }
         }
         catch (JSDisconnectedException) { }
     }

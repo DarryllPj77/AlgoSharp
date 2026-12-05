@@ -101,3 +101,54 @@ export function pinWhenFits(selector) {
     window.addEventListener("scroll", onScroll, { passive: true });
     update();
 }
+
+// Library visualizer, focus mode: magnify whatever canvas the stage shows (graph, tree, array, list, table, map, and any
+// added later) so it fills the stage. Works on any content: the drawing is laid out at width W/k and scaled by k, so
+// width-filling canvases keep their proportions and fixed-width ones are only enlarged as far as they still fit.
+// CSS decides when it applies: it only runs while the box has a height and its inner element is position: absolute
+// (.workspace.focus at 1400px and wider); otherwise any scale is removed. Never shrinks below 1, at most maxScale.
+const maxScale = 2.6;
+export function fitStage(selector) {
+    const box = document.querySelector(selector);
+    if (!box || box.dataset.fitWatch) return;
+    box.dataset.fitWatch = "1";
+    const inner = box.firstElementChild;
+    if (!inner) return;
+    let frame = 0, lastKey = "";
+    const reset = () => { inner.style.width = ""; inner.style.transform = ""; box.classList.remove("fitted"); lastKey = ""; };
+    // Some canvases scroll sideways themselves (.gv, .ll-wrap, .tbl-wrap): count their overflow too.
+    const overflows = () => [inner, ...inner.children, ...[...inner.children].flatMap(c => [...c.children])]
+        .some(el => el.scrollWidth - el.clientWidth > 1);
+    const layout = (k, W) => { inner.style.width = `${W / k}px`; return inner.offsetHeight; };
+    const fit = () => {
+        frame = 0;
+        if (!box.isConnected) { stop(); return; }
+        const W = box.clientWidth, H = box.clientHeight;
+        if (!W || !H || getComputedStyle(inner).position !== "absolute") { reset(); return; }
+        let k = 1, h = layout(1, W);
+        if (h > 0 && h < H) {
+            k = Math.min(maxScale, H / h);
+            // Narrower layout can make the content taller (wrapping) or overflow sideways: step back until it fits.
+            for (let i = 0; i < 12 && k > 1; i++) {
+                h = layout(k, W);
+                if (h * k <= H + 0.5 && !overflows()) break;
+                k = Math.max(1, Math.min(k - 0.08, H / h));
+            }
+            h = layout(k, W);
+        }
+        const top = Math.max(0, (H - h * k) / 2);
+        const key = `${W}|${H}|${k.toFixed(3)}|${Math.round(top)}`;
+        if (key !== lastKey) {
+            inner.style.transform = `translate(0, ${top}px) scale(${k})`;
+            lastKey = key;
+        }
+        box.classList.add("fitted");
+    };
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(fit); };
+    const ro = new ResizeObserver(schedule);
+    ro.observe(box);
+    ro.observe(inner);
+    const stop = () => { ro.disconnect(); window.removeEventListener("resize", schedule); };
+    window.addEventListener("resize", schedule, { passive: true });
+    schedule();
+}
