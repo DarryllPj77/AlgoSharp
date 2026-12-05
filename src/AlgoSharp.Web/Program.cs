@@ -99,6 +99,7 @@ if (!app.Environment.IsDevelopment() && string.IsNullOrWhiteSpace(app.Configurat
     app.Logger.LogWarning("Data Protection keys are stored unencrypted: set DataProtection__CertificateBase64 and DataProtection__CertificatePassword.");
 
 app.UseReverseProxySupport();
+app.UseMovedRedirect(); // Phase 7: every page now lives on Netlify (Moved:Url)
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Error", createScopeForErrors: true);

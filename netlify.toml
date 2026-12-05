@@ -1,6 +1,5 @@
-# Netlify: the AlgoSharp landing page and the static app (Library, visualizers and Solve It, Blazor WebAssembly).
-# Pages the static app does not have yet (the Problem Solving list, account security) are still served by the
-# server-hosted app on Render (render.yaml) and are sent there below. See docs/MIGRATION-NETLIFY-NEON.md.
+# Netlify: the AlgoSharp landing page and the whole app (Blazor WebAssembly): Library, visualizers, Problem Solving,
+# Solve It, My Problems and accounts. Accounts and sync are Neon (Auth and Data API). See docs/MIGRATION-NETLIFY-NEON.md.
 
 [build]
   command = "bash scripts/netlify-build.sh"
@@ -24,14 +23,8 @@
   to = "/index.html"
   status = 200
 
-# Solve It compiles and runs in the browser; My Problems (/problems/mine..., /problems/import) syncs through Neon's
-# Data API. The problem list is still on Render. "/problems" needs its own rule: Netlify's "/problems/*" also matches
-# the bare "/problems", and the static app has no page there (its not-found page would reload the same address).
-[[redirects]]
-  from = "/problems"
-  to = "https://algosharp.onrender.com/problems"
-  status = 302
-
+# The problem list, Solve It (compiles and runs in the browser) and My Problems (syncs through Neon's Data API).
+# Netlify's "/problems/*" also matches the bare "/problems".
 [[redirects]]
   from = "/problems/*"
   to = "/index.html"
@@ -68,17 +61,33 @@
   to = "/index.html"
   status = 200
 
+# Account pages of the old server-hosted app, now one page.
+[[redirects]]
+  from = "/account/edit"
+  to = "/account"
+  status = 301
+
+[[redirects]]
+  from = "/account/password"
+  to = "/account"
+  status = 301
+
+[[redirects]]
+  from = "/account/security"
+  to = "/account"
+  status = 301
+
 [[redirects]]
   from = "/not-found"
   to = "/index.html"
   status = 200
 
-# Anything else that is not a file here belongs to the server-hosted app: open it on Render.
-# (Netlify serves an existing file first, so /about/..., /_framework/... and /js/... are never redirected.)
+# Anything else that is not a file here: the app's not-found page, with a real 404 status.
+# (Netlify serves an existing file first, so /about/..., /_framework/... and /js/... are never caught here.)
 [[redirects]]
   from = "/*"
-  to = "https://algosharp.onrender.com/:splat"
-  status = 302
+  to = "/index.html"
+  status = 404
 
 [[headers]]
   for = "/*"

@@ -43,6 +43,7 @@
   <ItemGroup>
     <Content Include="..\AlgoSharp.Web\Components\Pages\Home.razor" Link="Components\Pages\Home.razor" />
     <Content Include="..\AlgoSharp.Web\Components\Pages\Visualize.razor" Link="Components\Pages\Visualize.razor" />
+    <Content Include="..\AlgoSharp.Web\Components\Pages\Problems.razor" Link="Components\Pages\Problems.razor" />
     <Content Include="..\AlgoSharp.Web\Components\Layout\CategoryNav.razor" Link="Components\Layout\CategoryNav.razor" />
     <Content Include="..\AlgoSharp.Web\Components\Shared\*.razor" Link="Components\Shared\%(Filename)%(Extension)" />
     <Content Include="..\AlgoSharp.Web\Components\Problems\ProblemCard.razor" Link="Components\Problems\ProblemCard.razor" />
