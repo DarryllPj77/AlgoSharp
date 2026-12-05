@@ -24,6 +24,12 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The sign-in SDK sources and node_modules are bundled by scripts/netlify-build.sh, not part of the app. -->
+    <Content Remove="auth-js\**" />
+    <None Remove="auth-js\**" />
+  </ItemGroup>
+
+  <ItemGroup>
     <BlazorWebAssemblyLazyLoad Include="Microsoft.CodeAnalysis.wasm" />
     <BlazorWebAssemblyLazyLoad Include="Microsoft.CodeAnalysis.CSharp.wasm" />
   </ItemGroup>
@@ -51,6 +57,9 @@
     <Content Include="..\AlgoSharp.Web\Components\Problems\AlgorithmRace.razor" Link="Components\Problems\AlgorithmRace.razor" />
     <Compile Include="..\AlgoSharp.Web\Services\BrowserRunner.cs" Link="Services\BrowserRunner.cs" />
     <Compile Include="..\AlgoSharp.Web\Services\LocalLibrary.cs" Link="Services\LocalLibrary.cs" />
+    <!-- Account pages frame and password input (the pages themselves are the static app's own: Neon Auth) -->
+    <Content Include="..\AlgoSharp.Web\Components\Account\AuthShell.razor" Link="Components\Account\AuthShell.razor" />
+    <Content Include="..\AlgoSharp.Web\Components\Account\PasswordField.razor" Link="Components\Account\PasswordField.razor" />
   </ItemGroup>
 
 </Project>

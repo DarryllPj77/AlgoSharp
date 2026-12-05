@@ -27,6 +27,8 @@ builder.Services.AddScoped<BrowserRunner>();
 builder.Services.AddScoped<LocalLibrary>();
 builder.Services.AddAuthorizationCore();
 builder.Services.AddCascadingAuthenticationState();
-builder.Services.AddScoped<AuthenticationStateProvider, BrowserWorkspaceAuth>();
+// Accounts: Neon Managed Better Auth in the browser (Services/NeonAuth.cs).
+builder.Services.AddScoped<NeonAuth>();
+builder.Services.AddScoped<AuthenticationStateProvider>(sp => sp.GetRequiredService<NeonAuth>());
 
 await builder.Build().RunAsync();

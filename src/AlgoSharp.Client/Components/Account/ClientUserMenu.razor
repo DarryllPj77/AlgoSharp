@@ -1,0 +1,50 @@
+@* The account button in the static app's header (the server-hosted app has UserMenu.razor). *@
+@inject NeonAuth Auth
+@inject NavigationManager Nav
+@implements IDisposable
+
+<AuthorizeView>
+    <Authorized>
+        <details class="usermenu">
+            <summary class="usermenu-btn" aria-label="Account menu">
+                <span class="avatar">@Initial(context.User.Identity?.Name)</span>
+                <span class="usermenu-name">@context.User.Identity?.Name</span>
+            </summary>
+            <div class="usermenu-pop">
+                <div class="usermenu-head">Signed in as <b>@context.User.Identity?.Name</b></div>
+                <a href="/account">Your account</a>
+                <button type="button" @onclick="SignOut">Sign out</button>
+            </div>
+        </details>
+    </Authorized>
+    <NotAuthorized>
+        <a class="btn btn-sm signin-btn" href="@SignInHref">Sign in</a>
+    </NotAuthorized>
+</AuthorizeView>
+
+@code {
+    private string SignInHref
+    {
+        get
+        {
+            string here = "/" + Nav.ToBaseRelativePath(Nav.Uri);
+            return here.StartsWith("/account", StringComparison.OrdinalIgnoreCase) || here == "/" || here == "/library"
+                ? "/account/login"
+                : $"/account/login?returnUrl={Uri.EscapeDataString(here)}";
+        }
+    }
+
+    private static string Initial(string? name) => string.IsNullOrEmpty(name) ? "?" : char.ToUpperInvariant(name[0]).ToString();
+
+    private async Task SignOut()
+    {
+        await Auth.SignOutAsync();
+        Nav.NavigateTo("/account/login?done=signedout");
+    }
+
+    protected override void OnInitialized() => Nav.LocationChanged += OnLocationChanged;
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Nav.LocationChanged -= OnLocationChanged;
+}

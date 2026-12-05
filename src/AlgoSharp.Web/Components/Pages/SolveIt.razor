@@ -493,7 +493,7 @@ else
                         {
                             <div class="field">
                                 <label for="new-@p.Name">@p.Name</label>
-                                <input id="new-@p.Name" value="@newArgs[p.Name]" placeholder="@p.Placeholder" spellcheck="false"
+                                <input id="new-@p.Name" value="@newArgs.GetValueOrDefault(p.Name)" placeholder="@p.Placeholder" spellcheck="false"
                                        @onchange="e => newArgs[p.Name] = e.Value?.ToString() ?? string.Empty" />
                             </div>
                         }

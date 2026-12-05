@@ -22,7 +22,11 @@ cp -R "$PUB/client/wwwroot/." "$OUT/"
 cp -R "$PUB/runner/wwwroot/wasm-runner" "$OUT/wasm-runner"
 # Static files the shared components use, from the server-hosted app (one source for both).
 cp src/AlgoSharp.Web/wwwroot/app.css "$OUT/"
-for f in app nav sound editor store wasm-exec; do cp "src/AlgoSharp.Web/wwwroot/js/$f.js" "$OUT/js/"; done
+for f in app nav sound editor store wasm-exec forms; do cp "src/AlgoSharp.Web/wwwroot/js/$f.js" "$OUT/js/"; done
+# Accounts: Neon's auth SDK, bundled into one browser module (the app has no JS bundler of its own).
+OUT_ABS="$(cd "$OUT" && pwd)"
+(cd src/AlgoSharp.Client/auth-js && npm ci --no-audit --no-fund && npx esbuild neon-auth.mjs --bundle --format=esm \
+  --minify --target=es2022 --outfile="$OUT_ABS/js/neon-auth.js")
 
 # Solve It compiles in the browser, which has no runtime files to compile against: ship the reference assemblies
 # (the same set CodeCompiler.LoadReferences reads on a server) plus the tracing hooks, listed in refs/manifest.json.

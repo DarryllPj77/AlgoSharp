@@ -1,0 +1,100 @@
+@page "/account"
+@using System.ComponentModel.DataAnnotations
+@inject NeonAuth Auth
+@inject NavigationManager Nav
+
+<PageTitle>Your account · AlgoSharp</PageTitle>
+
+<AuthShell Title="Your account" Subtitle="@user?.Email" Error="@error" Notice="@notice" Wide="true">
+    <ChildContent>
+        @if (user is null)
+        {
+            @if (loaded) { <p class="auth-text">You're not signed in. <a href="/account/login?returnUrl=%2Faccount">Sign in</a>.</p> }
+        }
+        else
+        {
+            <EditForm Model="name" OnValidSubmit="SaveName" FormName="name" novalidate>
+                <DataAnnotationsValidator />
+                <div class="field">
+                    <label for="name">Name</label>
+                    <InputText id="name" @bind-Value="name.Name" autocomplete="name" />
+                    <ValidationMessage For="() => name.Name" class="field-error" />
+                </div>
+                <button type="submit" class="btn" disabled="@busy">Save name</button>
+            </EditForm>
+
+            <h2 class="auth-section">Change password</h2>
+            <EditForm Model="pw" OnValidSubmit="ChangePassword" FormName="password" novalidate>
+                <DataAnnotationsValidator />
+                <PasswordField Id="current" Label="Current password" @bind-Value="pw.Current" Autocomplete="current-password" />
+                <PasswordField Id="next" Label="New password" @bind-Value="pw.Next" Autocomplete="new-password" Hint="At least 8 characters. Signs you out on your other devices." />
+                <PasswordField Id="confirm" Label="Confirm new password" @bind-Value="pw.Confirm" Autocomplete="new-password" MatchId="next" />
+                <button type="submit" class="btn" disabled="@busy">Change password</button>
+            </EditForm>
+
+            <div class="auth-actions" style="margin-top:24px">
+                <button class="btn btn-ghost" @onclick="SignOut" disabled="@busy">Sign out</button>
+            </div>
+        }
+    </ChildContent>
+</AuthShell>
+
+@code {
+    private sealed class NameModel
+    {
+        [Required(ErrorMessage = "Enter your name."), StringLength(64)]
+        public string Name { get; set; } = "";
+    }
+
+    private sealed class PasswordModel
+    {
+        [Required(ErrorMessage = "Enter your current password."), StringLength(128)]
+        public string? Current { get; set; } = "";
+
+        [Required(ErrorMessage = "Choose a new password."), StringLength(128, MinimumLength = 8, ErrorMessage = "Use at least 8 characters.")]
+        public string? Next { get; set; } = "";
+
+        [Compare(nameof(Next), ErrorMessage = "The passwords don't match.")]
+        public string? Confirm { get; set; } = "";
+    }
+
+    private AuthUser? user;
+    private bool loaded, busy;
+    private string? error, notice;
+    private readonly NameModel name = new();
+    private readonly PasswordModel pw = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        user = await Auth.UserAsync();
+        name.Name = user?.Name ?? "";
+        loaded = true;
+    }
+
+    private async Task SaveName()
+    {
+        busy = true; error = notice = null;
+        var r = await Auth.UpdateNameAsync(name.Name.Trim());
+        busy = false;
+        if (!r.Ok) { error = r.Error; return; }
+        user = await Auth.UserAsync();
+        notice = "Name saved.";
+    }
+
+    private async Task ChangePassword()
+    {
+        busy = true; error = notice = null;
+        var r = await Auth.ChangePasswordAsync(pw.Current ?? "", pw.Next ?? "");
+        pw.Current = pw.Next = pw.Confirm = "";
+        busy = false;
+        if (!r.Ok) { error = r.Error is { } e && e.Contains("invalid", StringComparison.OrdinalIgnoreCase) ? "Your current password is wrong." : r.Error; return; }
+        notice = "Password changed.";
+    }
+
+    private async Task SignOut()
+    {
+        busy = true;
+        await Auth.SignOutAsync();
+        Nav.NavigateTo("/account/login?done=signedout");
+    }
+}

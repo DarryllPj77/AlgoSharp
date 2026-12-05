@@ -1,0 +1,87 @@
+@page "/account/login"
+@using System.ComponentModel.DataAnnotations
+@inject NeonAuth Auth
+@inject NavigationManager Nav
+
+<PageTitle>Sign in · AlgoSharp</PageTitle>
+
+<AuthShell Title="Welcome back" Subtitle="Sign in with your email." Error="@error" Notice="@Notice">
+    <ChildContent>
+        @if (user is not null)
+        {
+            <p class="auth-text">You're signed in as <b>@user.DisplayName</b>.</p>
+            <div class="auth-actions">
+                <a class="btn btn-primary" href="@Safe">Continue</a>
+                <a class="btn" href="/account">Your account</a>
+            </div>
+        }
+        else if (checkedSession)
+        {
+            <EditForm Model="input" OnValidSubmit="SignIn" novalidate>
+                <DataAnnotationsValidator />
+                <div class="field">
+                    <label for="email">Email</label>
+                    <InputText id="email" type="email" @bind-Value="input.Email" autocomplete="username" autofocus />
+                    <ValidationMessage For="() => input.Email" class="field-error" />
+                </div>
+                <PasswordField Id="password" Label="Password" @bind-Value="input.Password" Autocomplete="current-password">
+                    <Aside><a href="/account/forgot-password">Forgot it?</a></Aside>
+                </PasswordField>
+                <button type="submit" class="btn btn-primary auth-submit" disabled="@busy">@(busy ? "Signing in…" : "Sign in")</button>
+            </EditForm>
+        }
+    </ChildContent>
+    <Footer>
+        @if (user is null)
+        {
+            <span>New to AlgoSharp? <a href="@RegisterHref">Create an account</a></span>
+        }
+        <span>Accounts are optional. <a href="/library">Keep exploring without one</a></span>
+    </Footer>
+</AuthShell>
+
+@code {
+    private sealed class Model
+    {
+        [Required(ErrorMessage = "Enter your email."), EmailAddress(ErrorMessage = "Enter a valid email."), StringLength(256)]
+        public string Email { get; set; } = "";
+
+        [Required(ErrorMessage = "Enter your password."), StringLength(128)]
+        public string? Password { get; set; } = "";
+    }
+
+    [SupplyParameterFromQuery] private string? ReturnUrl { get; set; }
+    [SupplyParameterFromQuery(Name = "done")] private string? Done { get; set; }
+
+    private readonly Model input = new();
+    private AuthUser? user;
+    private bool checkedSession, busy;
+    private string? error;
+
+    private string Safe => NeonAuth.SafeReturn(ReturnUrl);
+    private string RegisterHref => ReturnUrl is null ? "/account/register" : $"/account/register?returnUrl={Uri.EscapeDataString(Safe)}";
+    private string? Notice => Done switch
+    {
+        "signedout" => "You've been signed out.",
+        "reset" => "Your password was changed. Sign in with the new one.",
+        _ when Safe.StartsWith("/problems/") || Safe.StartsWith("/code/") => "Sign in to access your coding workspace.",
+        _ => null,
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        user = await Auth.UserAsync();
+        checkedSession = true;
+    }
+
+    private async Task SignIn()
+    {
+        busy = true;
+        error = null;
+        var r = await Auth.SignInAsync(input.Email.Trim(), input.Password ?? "");
+        input.Password = "";
+        busy = false;
+        if (!r.Ok) { error = r.Error is { } e && e.Contains("invalid", StringComparison.OrdinalIgnoreCase) ? "Wrong email or password." : r.Error; return; }
+        Nav.NavigateTo(Safe);
+    }
+}
