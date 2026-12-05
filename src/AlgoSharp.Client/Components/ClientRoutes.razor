@@ -5,7 +5,7 @@
 <Router AppAssembly="typeof(ClientRoutes).Assembly" NotFoundPage="typeof(Pages.ClientNotFound)" OnNavigateAsync="OnNavigateAsync">
     <Found Context="routeData">
         <AuthorizeRouteView RouteData="routeData" DefaultLayout="typeof(Layout.ClientLayout)">
-            <NotAuthorized><Account.ClientRedirectToLogin /></NotAuthorized>
+            <NotAuthorized><ClientRedirectToLogin /></NotAuthorized>
             <Authorizing><div class="page container empty"><p>Checking your sign-in…</p></div></Authorizing>
         </AuthorizeRouteView>
         <FocusOnNavigate RouteData="routeData" Selector="h1" />
