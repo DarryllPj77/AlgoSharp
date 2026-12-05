@@ -152,3 +152,29 @@ export function fitStage(selector) {
     window.addEventListener("resize", schedule, { passive: true });
     schedule();
 }
+
+// Library visualizer, focus mode: the center column reaches the bottom of the window. Its height in app.css is
+// 100dvh - --fill-top; this keeps --fill-top equal to the column's distance from the top of the page plus the
+// workspace's bottom padding, so it stays right when the header grows (the focus bar wrapping onto two rows).
+export function fillToBottom(selector) {
+    const el = document.querySelector(selector);
+    if (!el || el.dataset.fillWatch) return;
+    el.dataset.fillWatch = "1";
+    const ws = el.parentElement;
+    let frame = 0;
+    const update = () => {
+        frame = 0;
+        if (!el.isConnected) { stop(); return; }
+        const pad = ws ? parseFloat(getComputedStyle(ws).paddingBottom) || 0 : 0;
+        const top = el.getBoundingClientRect().top + window.scrollY;
+        el.style.setProperty("--fill-top", `${Math.ceil(top + pad + 2)}px`);
+    };
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
+    const ro = new ResizeObserver(schedule);
+    const header = document.querySelector(".viz-header");
+    if (header) ro.observe(header);
+    ro.observe(document.body);
+    const stop = () => { ro.disconnect(); window.removeEventListener("resize", schedule); };
+    window.addEventListener("resize", schedule, { passive: true });
+    schedule();
+}

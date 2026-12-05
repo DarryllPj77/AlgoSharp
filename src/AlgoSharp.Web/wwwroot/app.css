@@ -1618,12 +1618,12 @@ a.card:hover .pv-table span { animation: pv-fill 2.4s steps(1) infinite; animati
     .workspace.focus .play-inline .controls { flex: 1.4 1 0; min-width: 0; flex-wrap: nowrap; }
 }
 /* Wide windows: visualizer and playback on the left, the C# code beside them. Both fill the window down to its
-   bottom edge (at least 520px tall); the visualizer grows and its drawing is scaled up to fill it (app.js fitStage).
+   bottom edge (at least 520px tall; app.js fillToBottom measures --fill-top, since the header's height varies); the visualizer grows and its drawing is scaled up to fill it (app.js fitStage).
    contain: size keeps long code from stretching the rows; the column isn't pinned in this layout. */
 @media (min-width: 1400px) {
     .workspace.focus .panel-center {
         display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto;
-        gap: 14px; align-items: stretch; height: max(520px, calc(100dvh - 256px));
+        gap: 14px; align-items: stretch; height: max(520px, calc(100dvh - var(--fill-top, 256px)));
     }
     .workspace.focus .panel-center.pin { position: static; max-height: none; }
     .workspace.focus .panel-center > .stage { grid-column: 1; grid-row: 1; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
@@ -1651,4 +1651,50 @@ a.card:hover .pv-table span { animation: pv-fill 2.4s steps(1) infinite; animati
     .viz-header-right { flex-wrap: wrap; }
     .box-card > header.editor-tabs { overflow-x: auto; scrollbar-width: none; }
     .box-card > header.editor-tabs .muted { display: none; }
+}
+
+/* Focus mode header bar (Visualize.razor FocusBar): Operation and Data in one compact row between the title and
+   the Focus button. Wraps onto its own line when the header is narrow. */
+.focus-bar { flex: 1 1 520px; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; }
+.fb-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.fb-group + .fb-group { padding-left: 20px; border-left: 1px solid var(--line); }
+.fb-label { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 550; color: var(--text-3); letter-spacing: .02em; }
+.fb-label .ic { width: 14px; height: 14px; color: var(--cat); }
+.focus-bar .op { height: 32px; padding: 0 11px; }
+.fb-field { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-3); }
+.fb-field input, .fb-field select {
+    height: 32px; width: 76px; padding: 0 9px; border-radius: 8px; outline: none;
+    border: 1px solid var(--line); background: var(--bg-raised); color: var(--text);
+    font-family: var(--font-mono); font-size: 13px; font-variant-ligatures: none;
+    transition: border-color .15s, box-shadow .15s;
+}
+.fb-field select { width: auto; min-width: 64px; }
+.fb-values input { width: clamp(170px, 16vw, 320px); }
+.fb-field input:focus, .fb-field select:focus { border-color: var(--cat); box-shadow: 0 0 0 3px color-mix(in srgb, var(--cat) 16%, transparent); }
+.fb-field input.invalid, .fb-pop summary.invalid { border-color: var(--st-error); }
+.btn-icon { width: 32px; padding: 0; justify-content: center; }
+.btn-icon .ic { width: 15px; height: 15px; }
+.fb-result { font-size: 12.5px; color: var(--text-2); max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fb-result.fail, .fb-error { color: var(--st-error); }
+.fb-error { font-size: 12px; max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fb-pop { position: relative; }
+.fb-pop > summary { list-style: none; cursor: pointer; }
+.fb-pop > summary::-webkit-details-marker { display: none; }
+.fb-pop[open] > summary { border-color: var(--cat); }
+.fb-pop-body {
+    position: absolute; top: calc(100% + 8px); left: 0; z-index: 40; width: min(440px, 86vw); margin-top: 0;
+    padding: 12px; border: 1px solid var(--line-2); border-radius: 12px; background: var(--surface);
+    box-shadow: 0 14px 36px rgba(0, 0, 0, .35);
+}
+/* Keep room for the bar: the shortcut hints give way first. */
+@media (max-width: 1700px) { .page.wide:has(.focus-bar) .shortcuts { display: none; } }
+.fb-field > label { cursor: pointer; }
+.fb-count { font-family: var(--font-mono); font-size: 11.5px; color: var(--text-3); opacity: .8; }
+@media (max-width: 1600px) { .fb-label-text { display: none; } }
+@media (max-width: 860px) {
+    .focus-bar { flex-basis: 100%; }
+    .fb-group { width: 100%; }
+    .fb-group + .fb-group { padding-left: 0; border-left: 0; }
+    .fb-values { flex: 1 1 auto; min-width: 0; }
+    .fb-values input { width: 100%; min-width: 0; flex: 1 1 auto; }
 }

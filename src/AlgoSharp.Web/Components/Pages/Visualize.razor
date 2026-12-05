@@ -34,6 +34,10 @@ else
                         <span class="pill">@def.Difficulty</span>
                     </div>
                 </div>
+                @if (focus)
+                {
+                    @FocusBar
+                }
                 <div class="viz-header-right">
                     <span class="shortcuts"><span><kbd>Space</kbd> play</span><span><kbd>←</kbd><kbd>→</kbd> step</span><span><kbd>R</kbd> run again</span><span><kbd>F</kbd> focus</span></span>
                     <FocusToggle On="focus" OnToggle="ToggleFocus" />
@@ -106,28 +110,7 @@ else
                                 {
                                     <div class="field">
                                         <label for="param-@p.Name">@p.Label</label>
-                                        @if (p.Kind == ParamKind.Text)
-                                        {
-                                            <input id="param-@p.Name" type="text" value="@paramText[p.Name]" spellcheck="false" autocomplete="off"
-                                                   @onchange="e => paramText[p.Name] = e.Value?.ToString() ?? string.Empty"
-                                                   @onkeydown="OnParamKey" />
-                                        }
-                                        else if (p.Kind == ParamKind.Vertex)
-                                        {
-                                            <select id="param-@p.Name" value="@paramText[p.Name]" @onchange="e => OnVertexChanged(p.Name, e.Value?.ToString())">
-                                                @for (int v = 0; v < session.Vertices.Count; v++)
-                                                {
-                                                    <option value="@v">@session.Vertices[v]</option>
-                                                }
-                                            </select>
-                                        }
-                                        else
-                                        {
-                                            <input id="param-@p.Name" type="number" inputmode="numeric" value="@paramText[p.Name]"
-                                                   min="@p.Min" max="@p.Max"
-                                                   @onchange="e => paramText[p.Name] = e.Value?.ToString() ?? string.Empty"
-                                                   @onkeydown="OnParamKey" />
-                                        }
+                                        @ParamInput(p, "param-")
                                     </div>
                                 }
                             </div>
@@ -157,19 +140,8 @@ else
                     }
                     <div class="body">
                         <div class="field" style="margin-top:0">
-                            @if (def.Input.Kind == InputKind.Text)
-                            {
-                                <label for="data-input">@def.Input.TextLabel</label>
-                                <textarea id="data-input" class="@(dataError is null ? "" : "invalid")" spellcheck="false"
-                                          @onchange="e => dataText = e.Value?.ToString() ?? string.Empty">@dataText</textarea>
-                            }
-                            else
-                            {
-                                <label for="data-input">Values (comma separated)</label>
-                                <input id="data-input" class="@(dataError is null ? "" : "invalid")" value="@dataText"
-                                       @onchange="e => dataText = e.Value?.ToString() ?? string.Empty"
-                                       @onkeydown="OnDataKey" />
-                            }
+                            <label for="data-input">@DataLabel</label>
+                            @DataInput("data-input")
                             @if (dataError is not null)
                             {
                                 <span class="field-error">@dataError</span>
@@ -246,6 +218,90 @@ else
     private const string FocusKey = "algosharp-focus-visualize";
     private bool focus;
 
+    // Operation inputs and the data field, shared by the left panel and the focus-mode header bar (idPrefix keeps the
+    // element ids unique while both are in the page). Any visualizer in the catalog gets both places from its definition.
+    private RenderFragment ParamInput(ParamDef p, string idPrefix) =>
+        p.Kind == ParamKind.Text
+        ? @<input id="@(idPrefix + p.Name)" type="text" value="@paramText[p.Name]" spellcheck="false" autocomplete="off"
+                  @onchange="e => paramText[p.Name] = e.Value?.ToString() ?? string.Empty"
+                  @onkeydown="OnParamKey" />
+        : p.Kind == ParamKind.Vertex
+        ? @<select id="@(idPrefix + p.Name)" value="@paramText[p.Name]" @onchange="e => OnVertexChanged(p.Name, e.Value?.ToString())">
+              @for (int v = 0; v < session.Vertices.Count; v++)
+              {
+                  <option value="@v">@session.Vertices[v]</option>
+              }
+          </select>
+        : @<input id="@(idPrefix + p.Name)" type="number" inputmode="numeric" value="@paramText[p.Name]"
+                  min="@p.Min" max="@p.Max"
+                  @onchange="e => paramText[p.Name] = e.Value?.ToString() ?? string.Empty"
+                  @onkeydown="OnParamKey" />;
+
+    private string DataLabel => def!.Input.Kind == InputKind.Text ? def.Input.TextLabel : "Values (comma separated)";
+
+    private RenderFragment DataInput(string id) => def!.Input.Kind == InputKind.Text
+        ? @<textarea id="@id" class="@(dataError is null ? "" : "invalid")" spellcheck="false"
+                     @onchange="e => dataText = e.Value?.ToString() ?? string.Empty">@dataText</textarea>
+        : @<input id="@id" class="@(dataError is null ? "" : "invalid")" value="@dataText" spellcheck="false" autocomplete="off"
+                  @onchange="e => dataText = e.Value?.ToString() ?? string.Empty"
+                  @onkeydown="OnDataKey" />;
+
+    // Focus mode: the side panels are hidden, so Operation and Data move into the page header in a compact bar.
+    // Text data (graph edges) opens in a small pop-over because it spans several lines.
+    private RenderFragment FocusBar => @<div class="focus-bar" role="group" aria-label="Operation and data">
+        <div class="fb-group">
+            <span class="fb-label" title="Operation"><Icon Name="bolt" /><span class="fb-label-text">Operation</span></span>
+            @if (def!.Operations.Count > 1)
+            {
+                <div class="ops" role="tablist">
+                    @foreach (var o in def.Operations)
+                    {
+                        <button class="op @(o == op ? "on" : "")" title="@o.Summary" @onclick="() => SelectOperation(o)">@o.Label</button>
+                    }
+                </div>
+            }
+            @foreach (var p in op.Params)
+            {
+                <span class="fb-field"><label for="fb-param-@p.Name">@p.Label</label>@ParamInput(p, "fb-param-")</span>
+            }
+            <button class="btn btn-accent btn-sm" @onclick="RunOperation"><Icon Name="play" /> Run @op.Label</button>
+            @if (lastResult is not null)
+            {
+                <span class="fb-result @(lastResult.Failed ? "fail" : "")" title="@lastResult.Summary">@lastResult.Summary</span>
+            }
+        </div>
+        @if (def.Input.Kind != InputKind.None)
+        {
+            <div class="fb-group">
+                <span class="fb-label" title="Data"><Icon Name="vars" /><span class="fb-label-text">Data</span></span>
+                @if (def.Input.Kind == InputKind.Text)
+                {
+                    <details class="fb-pop">
+                        <summary class="btn btn-sm @(dataError is null ? "" : "invalid")">Edit@(session.Vertices.Count > 0 ? $" · {session.Vertices.Count} vertices" : "")</summary>
+                        <div class="fb-pop-body field">
+                            <label for="fb-data">@DataLabel</label>
+                            @DataInput("fb-data")
+                            <span class="field-hint">@def.Input.TextHint</span>
+                        </div>
+                    </details>
+                }
+                else
+                {
+                    <span class="fb-field fb-values" title="@def.Input.MinValue–@def.Input.MaxValue, up to @def.Input.MaxCount values">
+                        <label for="fb-data">Values <span class="fb-count">@Values.Length/@def.Input.MaxCount</span></label>@DataInput("fb-data")
+                    </span>
+                }
+                <button class="btn btn-sm" @onclick="ApplyData">Apply</button>
+                <button class="btn btn-sm btn-icon" title="Random data" aria-label="Random data" @onclick="RandomData"><Icon Name="shuffle" /></button>
+                <button class="btn btn-sm btn-ghost btn-icon" title="Default data" aria-label="Default data" @onclick="ResetData"><Icon Name="reset" /></button>
+                @if (dataError is not null)
+                {
+                    <span class="fb-error" title="@dataError">@dataError</span>
+                }
+            </div>
+        }
+    </div>;
+
     // Step explanation + playback controls. Rendered in two places (right column on wide screens, under the visualizer
     // on tablets/phones); CSS shows exactly one. Both drive the same Player, so they always stay in sync.
     private RenderFragment PlaybackBlock(string placement) => @<div class="playback-block @placement">
@@ -306,7 +362,11 @@ else
             }
             await module.InvokeVoidAsync("pinWhenFits", ".workspace .panel-center");
             // Optional enhancement: a stale cached app.js without fitStage must not break the page.
-            try { await module.InvokeVoidAsync("fitStage", ".workspace .stage-fit"); }
+            try
+            {
+                await module.InvokeVoidAsync("fitStage", ".workspace .stage-fit");
+                await module.InvokeVoidAsync("fillToBottom", ".workspace .panel-center");
+            }
             catch (JSException) { }
         }
         catch (JSDisconnectedException) { }
