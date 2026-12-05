@@ -1617,17 +1617,20 @@ a.card:hover .pv-table span { animation: pv-fill 2.4s steps(1) infinite; animati
     .workspace.focus .play-inline .message { flex: 1 1 0; min-width: 0; align-items: center; }
     .workspace.focus .play-inline .controls { flex: 1.4 1 0; min-width: 0; flex-wrap: nowrap; }
 }
-/* Wide windows: visualizer and playback on the left, the C# code beside them at the same height (at least 420px).
+/* Wide windows: visualizer and playback on the left, the C# code beside them. Both fill the window down to its
+   bottom edge (at least 520px tall); the visualizer grows and its drawing sits in the middle of it.
    contain: size keeps long code from stretching the rows; the column isn't pinned in this layout. */
 @media (min-width: 1400px) {
     .workspace.focus .panel-center {
-        display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); grid-template-rows: auto auto;
-        gap: 14px; align-items: start;
+        display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto;
+        gap: 14px; align-items: stretch; height: max(520px, calc(100dvh - 256px));
     }
     .workspace.focus .panel-center.pin { position: static; max-height: none; }
-    .workspace.focus .panel-center > .stage { grid-column: 1; grid-row: 1; }
+    .workspace.focus .panel-center > .stage { grid-column: 1; grid-row: 1; display: flex; flex-direction: column; min-height: 0; overflow: auto; }
+    .workspace.focus .panel-center > .stage > :nth-child(2) { margin-top: auto; }
+    .workspace.focus .panel-center > .stage > :last-child { margin-bottom: auto; }
     .workspace.focus .panel-center > .play-inline { grid-column: 1; grid-row: 2; }
-    .workspace.focus .panel-center > .code-card { grid-column: 2; grid-row: 1 / span 2; align-self: stretch; contain: size; min-height: 420px; overflow: hidden; }
+    .workspace.focus .panel-center > .code-card { grid-column: 2; grid-row: 1 / span 2; align-self: stretch; contain: size; min-height: 0; overflow: hidden; }
     .workspace.focus .panel-center > .code-card > .code { flex: 1 1 auto; min-height: 0; max-height: none; }
     .workspace.focus .play-inline { flex-direction: column; }
     .workspace.focus .play-inline .message, .workspace.focus .play-inline .controls { flex: none; }
