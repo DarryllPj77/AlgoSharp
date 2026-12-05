@@ -1,10 +1,13 @@
-@* Routes of the static app. Pages that are not here yet (the Problem Solving list, My Problems, accounts) are sent
+@* Routes of the static app. Pages that are not here yet (the Problem Solving list, account security) are sent
    to the server-hosted app by netlify.toml, so the router never sees them. *@
 @inject BrowserCompiler Compiler
 @inject NavigationManager Nav
 <Router AppAssembly="typeof(ClientRoutes).Assembly" NotFoundPage="typeof(Pages.ClientNotFound)" OnNavigateAsync="OnNavigateAsync">
     <Found Context="routeData">
-        <RouteView RouteData="routeData" DefaultLayout="typeof(Layout.ClientLayout)" />
+        <AuthorizeRouteView RouteData="routeData" DefaultLayout="typeof(Layout.ClientLayout)">
+            <NotAuthorized><Account.ClientRedirectToLogin /></NotAuthorized>
+            <Authorizing><div class="page container empty"><p>Checking your sign-in…</p></div></Authorizing>
+        </AuthorizeRouteView>
         <FocusOnNavigate RouteData="routeData" Selector="h1" />
     </Found>
     <Navigating>

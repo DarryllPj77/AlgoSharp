@@ -11,6 +11,7 @@
 @inject ICodeExecutor Executor
 @inject BrowserRunner Browser
 @inject SoundCues Sound
+@inject LibrarySync Sync
 @inject ILogger<SolveIt> Log
 
 @if (problem is null && Id is not null)
@@ -1045,6 +1046,8 @@ else
 
     private async Task LoadUserProblem()
     {
+        // Pull changes from other devices first (once per session), so this opens the latest version.
+        await Sync.StartAsync();
         var r = await Library.ProblemAsync(Id!);
         if (!r.Ok)
         {

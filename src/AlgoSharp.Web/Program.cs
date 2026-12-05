@@ -42,6 +42,9 @@ builder.Services.AddSingleton(new Quotas(
 builder.Services.AddResourceProtection(builder.Configuration); // compile gate, session cap, resource monitor
 builder.Services.AddSingleton<PlaygroundService>();
 builder.Services.AddScoped<AlgoSharp.Web.Services.LocalLibrary>();
+// Cross-device sync of My Problems runs in the static app (Neon Data API); this host has no sync backend yet.
+builder.Services.AddSingleton<AlgoSharp.Playground.Library.ILibrarySyncTransport>(new AlgoSharp.Playground.Library.UnavailableSyncTransport("Sync isn't available on this server yet, so your library stays on this device."));
+builder.Services.AddScoped<AlgoSharp.Web.Services.LibrarySync>();
 builder.Services.AddScoped<AlgoSharp.Web.Services.BrowserRunner>();
 builder.Services.AddScoped<AlgoSharp.Web.Services.SoundCues>();
 

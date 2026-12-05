@@ -21,12 +21,14 @@ public sealed class NeonAuth(IJSRuntime js, IConfiguration config) : Authenticat
     private IJSObjectReference? module;
     private DotNetObjectReference<NeonAuth>? self;
 
-    private async Task<IJSObjectReference> Module()
+    /// <summary>The js/neon-auth.js module (also used by <see cref="DataApiSyncTransport"/>).</summary>
+    internal async Task<IJSObjectReference> Module()
     {
         if (module is not null) return module;
         string url = config["Auth:Url"] ?? throw new InvalidOperationException("Auth:Url is not set in wwwroot/appsettings.json.");
+        string data = config["Data:Url"] ?? throw new InvalidOperationException("Data:Url is not set in wwwroot/appsettings.json.");
         var m = await js.InvokeAsync<IJSObjectReference>("import", "./js/neon-auth.js");
-        await m.InvokeVoidAsync("init", url);
+        await m.InvokeVoidAsync("init", url, data);
         self = DotNetObjectReference.Create(this);
         await m.InvokeVoidAsync("subscribe", self);
         return module = m;

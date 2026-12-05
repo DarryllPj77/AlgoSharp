@@ -228,7 +228,9 @@
                 saveError = result.Error;
                 return;
             }
-            await Library.RequestPersistenceAsync();
+            // Ask the browser to keep this site's storage, without waiting: Firefox answers only after the user
+            // responds to its permission prompt, which would otherwise leave this page stuck on "Saving…".
+            _ = Library.RequestPersistenceAsync();
             Nav.NavigateTo($"/problems/mine?saved={problems.Count}");
         }
         finally

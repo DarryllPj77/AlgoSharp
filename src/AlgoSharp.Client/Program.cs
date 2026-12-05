@@ -25,6 +25,10 @@ builder.Services.AddSingleton<LazyAssemblyLoader>();
 builder.Services.AddScoped<BrowserCompiler>();
 builder.Services.AddScoped<BrowserRunner>();
 builder.Services.AddScoped<LocalLibrary>();
+// My Problems: local-first in IndexedDB, synced to the account through Neon's Data API.
+builder.Services.AddScoped<AlgoSharp.Playground.Library.ILibrarySyncTransport, DataApiSyncTransport>();
+builder.Services.AddScoped<LibrarySync>();
+builder.Services.AddSingleton<AlgoSharp.Accounts.AccountsStatus>();
 builder.Services.AddAuthorizationCore();
 builder.Services.AddCascadingAuthenticationState();
 // Accounts: Neon Managed Better Auth in the browser (Services/NeonAuth.cs).
