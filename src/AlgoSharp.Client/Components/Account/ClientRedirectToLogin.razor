@@ -1,0 +1,10 @@
+@* Pages marked [Authorize] (My Problems, import, edit) for a signed-out visitor: sign in, then come back here. *@
+@inject NavigationManager Nav
+
+@code {
+    protected override void OnInitialized()
+    {
+        string here = "/" + Nav.ToBaseRelativePath(Nav.Uri);
+        Nav.NavigateTo($"/account/login?returnUrl={Uri.EscapeDataString(here)}", replace: true);
+    }
+}

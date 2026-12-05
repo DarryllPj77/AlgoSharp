@@ -1,13 +1,16 @@
-// Accounts for the static app: Neon Managed Better Auth, called from Blazor (Services/NeonAuth.cs) through JS interop.
+// Accounts and My Problems sync for the static app: Neon Managed Better Auth and the Neon Data API, called from Blazor
+// (Services/NeonAuth.cs, Services/DataApiSyncTransport.cs) through JS interop.
 // Bundled by scripts/netlify-build.sh into js/neon-auth.js. Every function answers { ok, value, error } and never
 // throws, so the C# side has one shape to read. Passwords pass through here to Neon only; nothing is stored or logged.
-import { createAuthClient } from '@neon/neon-js/auth';
+import { createClient } from '@neon/neon-js';
 
-let auth = null;
+let client = null, auth = null;
 const listeners = new Set();
 
-export function init(url) {
-  if (!auth) auth = createAuthClient(url);
+export function init(authUrl, dataUrl) {
+  if (client) return;
+  client = createClient({ auth: { url: authUrl }, dataApi: { url: dataUrl } });
+  auth = client.auth;
 }
 
 const message = e => e?.message || e?.error?.message || e?.code || 'Something went wrong. Please try again.';
@@ -70,4 +73,12 @@ export const requestPasswordReset = (email, redirectTo) => call(async () => {
 
 export const resetPassword = (token, newPassword) => call(async () => {
   await auth.resetPassword({ token, newPassword });
+});
+
+// My Problems sync: one round of sync.sync_library (pushes up, changes since the cursor down). The Data API sends the
+// signed-in user's token; the function takes the account from it, never from these arguments.
+export const syncLibrary = (pushesJson, cursor) => call(async () => {
+  const { data, error } = await client.schema('sync').rpc('sync_library', { pushes: JSON.parse(pushesJson), since: cursor });
+  if (error) throw error;
+  return JSON.stringify(data);
 });

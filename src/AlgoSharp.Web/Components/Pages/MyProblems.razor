@@ -3,6 +3,8 @@
 @inject LocalLibrary Library
 @inject NavigationManager Nav
 @inject AccountsStatus AccountsOn
+@inject LibrarySync Sync
+@implements IDisposable
 
 <PageTitle>My Problems · AlgoSharp</PageTitle>
 
@@ -27,10 +29,60 @@
                 {
                     <span>Guest library (not signed in).@if (AccountsOn.Enabled) { <text> <a href="/account/login?returnUrl=%2Fproblems%2Fmine">Sign in</a> to keep a separate library per account.</text> } </span>
                 }
-                Stored only in this browser (IndexedDB), not on AlgoSharp's servers. It isn't synced, and clearing this site's data or using another browser
-                means you won't see it. Export a backup regularly.
+                @if (owner is { IsGuest: false } && AccountsOn.Enabled && Sync.Available)
+                {
+                    <text>Kept in this browser (IndexedDB) and synced to your account, so it follows you to other devices when you sign in there. Export a backup now and then.</text>
+                }
+                else
+                {
+                    <text>Stored only in this browser (IndexedDB), not on AlgoSharp's servers. It isn't synced, and clearing this site's data or using another browser
+                    means you won't see it. Export a backup regularly.</text>
+                }
             </p>
+            @if (owner is { IsGuest: false } && Sync.Status != SyncStatus.Off)
+            {
+                <div class="sync-bar">
+                    <span class="sync-pill s-@Sync.Status.ToString().ToLowerInvariant()" role="status" aria-live="polite">
+                        <i></i>@SyncLabel@(Sync.Status == SyncStatus.Pending && Sync.Pending > 0 ? $" ({Sync.Pending})" : "")
+                    </span>
+                    <button class="btn btn-sm btn-ghost" disabled="@(Sync.Status == SyncStatus.Syncing)" @onclick="SyncNow">Sync now</button>
+                    @if (Sync.LastSynced is { } when) { <span class="field-hint">Last synced @when.ToString("HH:mm:ss")</span> }
+                    @if (Sync.Usage is { NearLimit: true } u)
+                    {
+                        <span class="field-hint warn-text">Synced storage almost full: @u.Problems / @u.MaxProblems problems, @(u.Bytes / 1024) / @(u.MaxBytes / 1024) KB.</span>
+                    }
+                </div>
+                @if (Sync.Message is { } syncMessage) { <p class="field-hint">@syncMessage</p> }
+            }
         </section>
+
+        @if (Sync.Conflicts.Count > 0 || Sync.Rejected.Count > 0)
+        {
+            <div class="box-card sync-issues">
+                <header><Icon Name="info" /> Sync needs your attention</header>
+                <div class="body">
+                    @foreach (var c in Sync.Conflicts)
+                    {
+                        <div class="sync-conflict">
+                            <p><b>@c.Title</b> @(c.Kind == "progress" ? "(progress and draft)" : "")
+                                <span class="field-hint">@(c.Deleted ? "was deleted on another device, but changed here." : c.LocalMissing ? "was deleted here, but changed on another device." : "was changed both here and on another device.")</span></p>
+                            <div class="sync-actions">
+                                <button class="btn btn-sm" @onclick='() => Resolve(c, "local")'>Keep this device's version</button>
+                                <button class="btn btn-sm" @onclick='() => Resolve(c, "cloud")'>@(c.Deleted ? "Delete it here too" : "Keep the cloud version")</button>
+                                @if (c.Kind == "problem" && !c.Deleted && c.CloudJson is not null && !c.LocalMissing)
+                                {
+                                    <button class="btn btn-sm btn-ghost" @onclick='() => Resolve(c, "both")'>Keep both</button>
+                                }
+                            </div>
+                        </div>
+                    }
+                    @foreach (var (id, reason) in Sync.Rejected)
+                    {
+                        <p class="field-hint warn-text"><b>@TitleFor(id)</b>: @reason</p>
+                    }
+                </div>
+            </div>
+        }
 
         @if (notice is not null)
         {
@@ -151,7 +203,53 @@
         if (Saved is > 0) notice = $"Saved {Saved} problem{(Saved == 1 ? "" : "s")} to your library.";
         await Load();
         StateHasChanged();
+        // Local list first (instant), then sync and show anything other devices changed.
+        Sync.Changed += OnSyncChanged;
+        await Sync.StartAsync();
+        await Load();
+        StateHasChanged();
     }
+
+    private SyncStatus lastSyncStatus;
+
+    private void OnSyncChanged() => _ = InvokeAsync(async () =>
+    {
+        // A finished round may have pulled changes from other devices: refresh the list.
+        if (lastSyncStatus == SyncStatus.Syncing && Sync.Status != SyncStatus.Syncing) await Load();
+        lastSyncStatus = Sync.Status;
+        StateHasChanged();
+    });
+
+    private string SyncLabel => Sync.Status switch
+    {
+        SyncStatus.Synced => "Synced",
+        SyncStatus.Syncing => "Syncing…",
+        SyncStatus.Offline => "Offline",
+        SyncStatus.Pending => "Pending changes",
+        SyncStatus.Failed => "Sync failed",
+        SyncStatus.Conflict => "Conflict detected",
+        _ => "",
+    };
+
+    private async Task SyncNow()
+    {
+        await Sync.SyncNowAsync();
+        await Load();
+    }
+
+    private async Task Resolve(SyncConflictInfo c, string choice)
+    {
+        await Sync.ResolveAsync(c, choice);
+        await Load();
+    }
+
+    private string TitleFor(string syncId)
+    {
+        string key = syncId[(syncId.IndexOf(':') + 1)..];
+        return problems?.FirstOrDefault(p => p.Id == key)?.Title ?? key;
+    }
+
+    public void Dispose() => Sync.Changed -= OnSyncChanged;
 
     private LibraryOwner? owner;
     private List<UserProblem>? guestOnly;

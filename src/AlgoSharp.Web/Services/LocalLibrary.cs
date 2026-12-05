@@ -49,6 +49,18 @@ public sealed class LocalLibrary(IJSRuntime js, AuthenticationStateProvider auth
 
     private sealed record JsResult(bool Ok, JsonElement? Value, string? Error);
 
+    /// <summary>Raised after a successful local change to problems or progress (the sync engine uploads it soon after).</summary>
+    public event Action? Changed;
+
+    private StoreResult<bool> Done(JsResult r)
+    {
+        if (r.Ok) Changed?.Invoke();
+        return new(r.Ok, r.Ok, r.Error);
+    }
+
+    /// <summary>The store.js module (also used by the sync engine for its own calls).</summary>
+    internal Task<IJSObjectReference> ModuleAsync() => Module();
+
     private async Task<IJSObjectReference> Module() =>
         module ??= await js.InvokeAsync<IJSObjectReference>("import", "./js/store.js");
 
@@ -114,20 +126,20 @@ public sealed class LocalLibrary(IJSRuntime js, AuthenticationStateProvider auth
     public async Task<StoreResult<bool>> SaveProblemAsync(UserProblem p)
     {
         var r = await Call("put", "problems", JsonSerializer.Serialize(p with { UpdatedAt = DateTimeOffset.UtcNow, Owner = (await OwnerAsync()).Tag }, LibraryJson.Options));
-        return new(r.Ok, r.Ok, r.Error);
+        return Done(r);
     }
 
     public async Task<StoreResult<bool>> SaveProblemsAsync(IEnumerable<UserProblem> problems, IEnumerable<ProblemProgress>? progress = null)
     {
         string tag = (await OwnerAsync()).Tag;
         var r = await Call("putMany", JsonSerializer.Serialize(problems.Select(p => p with { Owner = tag }).ToList(), LibraryJson.Options), JsonSerializer.Serialize((progress ?? []).ToList(), LibraryJson.Options));
-        return new(r.Ok, r.Ok, r.Error);
+        return Done(r);
     }
 
     public async Task<StoreResult<bool>> DeleteProblemAsync(string id)
     {
         var r = await Call("removeProblem", id);
-        return new(r.Ok, r.Ok, r.Error);
+        return Done(r);
     }
 
     public async Task<StoreResult<List<ProblemProgress>>> ProgressAsync()
@@ -156,7 +168,7 @@ public sealed class LocalLibrary(IJSRuntime js, AuthenticationStateProvider auth
     public async Task<StoreResult<bool>> SaveProgressAsync(ProblemProgress progress)
     {
         var r = await Call("put", "progress", JsonSerializer.Serialize(progress with { UpdatedAt = DateTimeOffset.UtcNow }, LibraryJson.Options));
-        return new(r.Ok, r.Ok, r.Error);
+        return Done(r);
     }
 
     /// <summary>Exports everything as a JSON backup and starts a download.</summary>

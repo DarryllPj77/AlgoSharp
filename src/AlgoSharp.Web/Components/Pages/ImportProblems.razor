@@ -1,6 +1,7 @@
 @page "/problems/import"
 @attribute [Authorize]
 @inject LocalLibrary Library
+@inject LibrarySync Sync
 @inject NavigationManager Nav
 
 <PageTitle>Import problems · AlgoSharp</PageTitle>
@@ -137,7 +138,14 @@
                     <span class="field-error">Fix the highlighted problems (title and description are required) or untick them.</span>
                 }
             </div>
-            <p class="field-hint">Saved in this browser's local storage (IndexedDB). It isn't uploaded anywhere, and it's lost if you clear this site's data; use Export in My Problems to keep a backup.</p>
+            @if (Sync.Available)
+            {
+                <p class="field-hint">Saved in this browser (IndexedDB) and synced to your account, so it follows you to your other devices. Use Export in My Problems to keep a backup too.</p>
+            }
+            else
+            {
+                <p class="field-hint">Saved in this browser's local storage (IndexedDB). It isn't uploaded anywhere, and it's lost if you clear this site's data; use Export in My Problems to keep a backup.</p>
+            }
         }
     </div>
 </div>
@@ -228,7 +236,9 @@
                 saveError = result.Error;
                 return;
             }
-            await Library.RequestPersistenceAsync();
+            // Ask the browser to keep this site's storage, without waiting: Firefox answers only after the user
+            // responds to its permission prompt, which would otherwise leave this page stuck on "Saving…".
+            _ = Library.RequestPersistenceAsync();
             Nav.NavigateTo($"/problems/mine?saved={problems.Count}");
         }
         finally

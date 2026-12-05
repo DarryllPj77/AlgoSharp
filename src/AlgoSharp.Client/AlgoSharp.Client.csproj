@@ -57,6 +57,14 @@
     <Content Include="..\AlgoSharp.Web\Components\Problems\AlgorithmRace.razor" Link="Components\Problems\AlgorithmRace.razor" />
     <Compile Include="..\AlgoSharp.Web\Services\BrowserRunner.cs" Link="Services\BrowserRunner.cs" />
     <Compile Include="..\AlgoSharp.Web\Services\LocalLibrary.cs" Link="Services\LocalLibrary.cs" />
+    <!-- My Problems, synced through Neon's Data API (Services\DataApiSyncTransport.cs) -->
+    <Content Include="..\AlgoSharp.Web\Components\Pages\MyProblems.razor" Link="Components\Pages\MyProblems.razor" />
+    <Content Include="..\AlgoSharp.Web\Components\Pages\ImportProblems.razor" Link="Components\Pages\ImportProblems.razor" />
+    <Content Include="..\AlgoSharp.Web\Components\Pages\EditProblem.razor" Link="Components\Pages\EditProblem.razor" />
+    <Content Include="..\AlgoSharp.Web\Components\Pages\SolveMine.razor" Link="Components\Pages\SolveMine.razor" />
+    <Compile Include="..\AlgoSharp.Web\Services\LibrarySync.cs" Link="Services\LibrarySync.cs" />
+    <Compile Include="..\AlgoSharp.Web\Services\ProblemDraft.cs" Link="Services\ProblemDraft.cs" />
+    <Content Include="..\AlgoSharp.Web\Components\Problems\ProblemEditor.razor" Link="Components\Problems\ProblemEditor.razor" />
     <!-- Account pages frame and password input (the pages themselves are the static app's own: Neon Auth) -->
     <Content Include="..\AlgoSharp.Web\Components\Account\AuthShell.razor" Link="Components\Account\AuthShell.razor" />
     <Content Include="..\AlgoSharp.Web\Components\Account\PasswordField.razor" Link="Components\Account\PasswordField.razor" />
