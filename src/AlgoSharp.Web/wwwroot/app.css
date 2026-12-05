@@ -1073,7 +1073,7 @@ a.card:hover .pv-svg .on { animation: pv-pulse 1.6s var(--ease) infinite; }
     transition: background-color var(--dur), border-color var(--dur), box-shadow var(--dur), opacity var(--dur);
 }
 .tbl td.s-default { background: var(--surface-2); border-color: var(--line-2); }
-.tbl td.empty { background: transparent; border-style: dashed; }
+.tbl td.blank { background: transparent; border-style: dashed; }
 .tbl td span { display: inline-block; animation: tbl-in var(--dur) var(--ease-spring); }
 .tbl td.s-new { box-shadow: 0 0 0 3px color-mix(in srgb, var(--st-new) 22%, transparent); }
 .tbl td.s-key { box-shadow: 0 0 0 3px color-mix(in srgb, var(--st-key) 25%, transparent); }
@@ -1631,6 +1631,15 @@ a.card:hover .pv-table span { animation: pv-fill 2.4s steps(1) infinite; animati
     .workspace.focus .stage-fit { flex: 1 1 auto; min-height: 0; position: relative; overflow: hidden; }
     .workspace.focus .stage-fit-inner { position: absolute; top: 0; left: 0; width: 100%; transform-origin: 0 0; }
     .workspace.focus .stage-fit.fitted .stage-fit-inner { transition: transform .3s ease; }
+    /* Drawing too big to fit legibly (fitStage adds .scroll): full size, scroll both ways. Canvases that scroll
+       themselves elsewhere (.gv, .ll-wrap, .tbl-wrap, …) don't here, so there is one scroll area. */
+    .workspace.focus .stage-fit.scroll { overflow: auto; overscroll-behavior: contain; }
+    .workspace.focus .stage-fit.scroll .stage-fit-inner { transition: none; }
+    .workspace.focus .stage-fit-inner > *, .workspace.focus .stage-fit-inner > * > * { overflow: visible; }
+    /* fitStage does the sizing here, so the canvases drop their window-height-based sizes (set for the normal
+       layout) and use their full base size; the stage then scales them to fit. */
+    .workspace.focus .layout-stack .arr-track { --slot: 44px; }
+    .workspace.focus .stage .gv-area, .workspace.focus .stage:has(.arr) .gv-area { --u: max(3px, min(1cqw, 8.4px)); }
     .workspace.focus .panel-center > .play-inline { grid-column: 1; grid-row: 2; }
     .workspace.focus .panel-center > .code-card { grid-column: 2; grid-row: 1 / span 2; align-self: stretch; contain: size; min-height: 0; overflow: hidden; }
     .workspace.focus .panel-center > .code-card > .code { flex: 1 1 auto; min-height: 0; max-height: none; }

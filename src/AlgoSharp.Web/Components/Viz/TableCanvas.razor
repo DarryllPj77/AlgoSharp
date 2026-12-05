@@ -20,7 +20,7 @@
                     @for (int c = 0; c < row.Count; c++)
                     {
                         var cell = row[c];
-                        <td class="s-@cell.State.ToString().ToLowerInvariant() @(cell.Value.Length == 0 ? "empty" : "")">
+                        <td class="s-@cell.State.ToString().ToLowerInvariant() @(cell.Value.Length == 0 ? "blank" : "")">
                             <span @key="cell.Value">@cell.Value</span>
                         </td>
                     }
