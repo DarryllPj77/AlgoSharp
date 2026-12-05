@@ -1,21 +1,36 @@
-# Netlify: the AlgoSharp showcase (landing page) only.
-# The app itself (Library, visualizers, Solve It, My Problems, accounts) is a Blazor Server app in Docker and
-# stays on Render (render.yaml): Netlify serves static files and cannot run it. Every app link on the
-# showcase (/library, /visualize/..., /problems/..., /account/...) is sent on to the Render app below.
+# Netlify: the AlgoSharp landing page and the static app (Library and visualizers, Blazor WebAssembly).
+# Pages the static app does not have yet (Problem Solving, Solve It, My Problems, accounts) are still served by the
+# server-hosted app on Render (render.yaml) and are sent there below. See docs/MIGRATION-NETLIFY-NEON.md.
 
 [build]
-  # Publish only the showcase folder, never the rest of the app's wwwroot.
-  command = "rm -rf .netlify-dist && mkdir -p .netlify-dist && cp -R src/AlgoSharp.Web/wwwroot/about .netlify-dist/about"
+  command = "bash scripts/netlify-build.sh"
   publish = ".netlify-dist"
 
-# The landing page at the site root (its assets use absolute /about/... paths).
+# The landing page at the site root (forced: the app's own index.html also sits at the root).
 [[redirects]]
   from = "/"
   to = "/about/index.html"
   status = 200
+  force = true
 
-# Anything that is not a showcase file belongs to the app: open it on Render.
-# (Netlify serves an existing file first, so /about/... is never redirected.)
+# The static app's pages.
+[[redirects]]
+  from = "/library"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/visualize/*"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/not-found"
+  to = "/index.html"
+  status = 200
+
+# Anything else that is not a file here belongs to the server-hosted app: open it on Render.
+# (Netlify serves an existing file first, so /about/..., /_framework/... and /js/... are never redirected.)
 [[redirects]]
   from = "/*"
   to = "https://algosharp.onrender.com/:splat"

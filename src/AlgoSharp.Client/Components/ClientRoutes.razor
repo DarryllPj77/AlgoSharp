@@ -1,0 +1,8 @@
+@* Routes of the static app. Pages that are not here yet (Problem Solving, Solve It, My Problems, accounts) are
+   sent to the server-hosted app by netlify.toml, so the router never sees them. *@
+<Router AppAssembly="typeof(ClientRoutes).Assembly" NotFoundPage="typeof(Pages.ClientNotFound)">
+    <Found Context="routeData">
+        <RouteView RouteData="routeData" DefaultLayout="typeof(Layout.ClientLayout)" />
+        <FocusOnNavigate RouteData="routeData" Selector="h1" />
+    </Found>
+</Router>
