@@ -1,5 +1,4 @@
-@* Routes of the static app. Pages that are not here yet (the Problem Solving list, account security) are sent
-   to the server-hosted app by netlify.toml, so the router never sees them. *@
+@* Routes of the static app, which serves every page of AlgoSharp (netlify.toml sends each address here). *@
 @inject BrowserCompiler Compiler
 @inject NavigationManager Nav
 <Router AppAssembly="typeof(ClientRoutes).Assembly" NotFoundPage="typeof(Pages.ClientNotFound)" OnNavigateAsync="OnNavigateAsync">
@@ -31,9 +30,8 @@
         }
         catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException or System.Text.Json.JsonException)
         {
-            // Without the compiler this page can't work here: open it on the server-hosted app instead.
+            // The page still opens; running code reports that the compiler is missing, and the next visit tries again.
             Console.Error.WriteLine("The C# compiler could not be loaded: " + ex.Message);
-            Nav.NavigateTo("https://algosharp.onrender.com/" + context.Path, forceLoad: true);
         }
     }
 }
