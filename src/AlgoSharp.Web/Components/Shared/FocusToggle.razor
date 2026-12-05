@@ -1,0 +1,11 @@
+@* One-click focus mode: hides a page's side panels so the visualizer and code get the whole width (shortcut F). *@
+<button type="button" class="btn btn-sm focus-toggle @(On ? "on" : "")" aria-pressed="@(On ? "true" : "false")"
+        title="@(On ? "Show the side panels again (F)" : "Hide the side panels: the visualizer and code get the whole width (F)")"
+        @onclick="OnToggle">
+    <Icon Name="@(On ? "collapse" : "expand")" /> @(On ? "Exit focus" : "Focus")
+</button>
+
+@code {
+    [Parameter] public bool On { get; set; }
+    [Parameter] public EventCallback OnToggle { get; set; }
+}

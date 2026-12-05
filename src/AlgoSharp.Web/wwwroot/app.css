@@ -1590,3 +1590,60 @@ a.card:hover .pv-table span { animation: pv-fill 2.4s steps(1) infinite; animati
 .sync-issues .body { display: flex; flex-direction: column; gap: 12px; font-size: 13.5px; }
 .sync-conflict { display: flex; flex-direction: column; gap: 6px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
 .sync-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* ---------- Full-width pages (.page.wide: Library visualizer, Solve It, Import problems) ----------
+   The header rows and the page use the whole window up to --wide-maxw, with padding that grows with the window. */
+:root { --wide-maxw: 2400px; --wide-pad: clamp(16px, 2vw, 40px); }
+@media (max-width: 760px) { :root { --wide-pad: 14px; } }
+:root:has(.page.wide) .topbar-inner,
+:root:has(.page.wide) .catbar-inner,
+.page.wide .viz-header-inner,
+.page.wide .workspace,
+.page.wide .lab,
+.page.wide .lab-bottom,
+.page.wide .pnav,
+.page.wide .imp { max-width: var(--wide-maxw); margin-inline: auto; padding-inline: var(--wide-pad); }
+.imp-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 760px), 1fr)); gap: 16px; align-items: start; }
+
+/* ---------- Focus mode (FocusToggle, shortcut F): side panels hidden, the visualizer and the code get the width ---------- */
+.focus-toggle.on { color: var(--text); border-color: var(--brand); background: color-mix(in srgb, var(--brand) 14%, var(--surface)); }
+.focus-toggle .ic { width: 15px; height: 15px; }
+
+/* Library visualizer: one column; the step + playback bar sits under the visualizer at every width. */
+.workspace.focus { grid-template-columns: minmax(0, 1fr); grid-template-areas: "center"; }
+.workspace.focus > .panel-left, .workspace.focus > .panel-right, .workspace.focus > .mobile-tabs { display: none; }
+@media (min-width: 1181px) {
+    .workspace.focus .play-inline { display: flex; flex-direction: row; align-items: stretch; gap: 14px; }
+    .workspace.focus .play-inline .message { flex: 1 1 0; min-width: 0; align-items: center; }
+    .workspace.focus .play-inline .controls { flex: 1.4 1 0; min-width: 0; flex-wrap: nowrap; }
+}
+/* Wide windows: visualizer and playback on the left, the C# code beside them at the same height (at least 420px).
+   contain: size keeps long code from stretching the rows; the column isn't pinned in this layout. */
+@media (min-width: 1400px) {
+    .workspace.focus .panel-center {
+        display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); grid-template-rows: auto auto;
+        gap: 14px; align-items: start;
+    }
+    .workspace.focus .panel-center.pin { position: static; max-height: none; }
+    .workspace.focus .panel-center > .stage { grid-column: 1; grid-row: 1; }
+    .workspace.focus .panel-center > .play-inline { grid-column: 1; grid-row: 2; }
+    .workspace.focus .panel-center > .code-card { grid-column: 2; grid-row: 1 / span 2; align-self: stretch; contain: size; min-height: 420px; overflow: hidden; }
+    .workspace.focus .panel-center > .code-card > .code { flex: 1 1 auto; min-height: 0; max-height: none; }
+    .workspace.focus .play-inline { flex-direction: column; }
+    .workspace.focus .play-inline .message, .workspace.focus .play-inline .controls { flex: none; }
+    .workspace.focus .play-inline .controls { flex-wrap: wrap; }
+}
+
+/* Solve It: problem statement, reference notes, a clean compiler report, result details, counters and Variables
+   are hidden; the editor grows to the window height next to the visualizer and its playback. Compile errors stay. */
+.lab.focus .problem-card, .lab.focus .ref-card, .lab.focus .compiler-card:not(.has-errors),
+.lab.focus .result-card, .lab.focus .vars-card, .lab.focus .counters { display: none; }
+.lab.focus .lab-editor { height: max(470px, calc(100vh - 290px)); }
+
+/* Narrow screens: header actions (Focus, Starter code, Run) wrap, and the editor's file tabs scroll instead of
+   widening the page. */
+@media (max-width: 860px) {
+    .viz-header-right { flex-wrap: wrap; }
+    .box-card > header.editor-tabs { overflow-x: auto; scrollbar-width: none; }
+    .box-card > header.editor-tabs .muted { display: none; }
+}
