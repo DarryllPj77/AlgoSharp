@@ -1,8 +1,32 @@
-@* Routes of the static app. Pages that are not here yet (Problem Solving, Solve It, My Problems, accounts) are
-   sent to the server-hosted app by netlify.toml, so the router never sees them. *@
-<Router AppAssembly="typeof(ClientRoutes).Assembly" NotFoundPage="typeof(Pages.ClientNotFound)">
+@* Routes of the static app. Pages that are not here yet (the Problem Solving list, My Problems, accounts) are sent
+   to the server-hosted app by netlify.toml, so the router never sees them. *@
+@inject BrowserCompiler Compiler
+@inject NavigationManager Nav
+<Router AppAssembly="typeof(ClientRoutes).Assembly" NotFoundPage="typeof(Pages.ClientNotFound)" OnNavigateAsync="OnNavigateAsync">
     <Found Context="routeData">
         <RouteView RouteData="routeData" DefaultLayout="typeof(Layout.ClientLayout)" />
         <FocusOnNavigate RouteData="routeData" Selector="h1" />
     </Found>
+    <Navigating>
+        <div class="page container empty"><p>Loading the C# compiler into your browser… (first time only)</p></div>
+    </Navigating>
 </Router>
+
+@code {
+    // Solve It compiles in the browser: Roslyn and its reference assemblies load before the page renders.
+    private async Task OnNavigateAsync(NavigationContext context)
+    {
+        if (!context.Path.StartsWith("problems/", StringComparison.OrdinalIgnoreCase) &&
+            !context.Path.StartsWith("code/", StringComparison.OrdinalIgnoreCase)) return;
+        try
+        {
+            await Compiler.EnsureAsync();
+        }
+        catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException or System.Text.Json.JsonException)
+        {
+            // Without the compiler this page can't work here: open it on the server-hosted app instead.
+            Console.Error.WriteLine("The C# compiler could not be loaded: " + ex.Message);
+            Nav.NavigateTo("https://algosharp.onrender.com/" + context.Path, forceLoad: true);
+        }
+    }
+}

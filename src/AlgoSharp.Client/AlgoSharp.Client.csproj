@@ -18,8 +18,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\AlgoSharp.Core\AlgoSharp.Core.csproj" />
-    <!-- The problem catalog (cards on the Library page). Roslyn comes with it but is lazy-loaded: never downloaded
-         until Solve It needs it. -->
+    <!-- The problem catalog (cards on the Library page). Roslyn comes with it but is lazy-loaded: downloaded
+         only when a Solve It page opens (Services\BrowserCompiler.cs). -->
     <ProjectReference Include="..\AlgoSharp.Playground\AlgoSharp.Playground.csproj" />
   </ItemGroup>
 
@@ -30,6 +30,7 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.*" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.Authorization" Version="10.0.*" />
   </ItemGroup>
 
   <!-- Shared with AlgoSharp.Web -->
@@ -44,6 +45,12 @@
     <Compile Include="..\AlgoSharp.Web\Services\CSharpHighlighter.cs" Link="Services\CSharpHighlighter.cs" />
     <Compile Include="..\AlgoSharp.Web\Services\SoundCues.cs" Link="Services\SoundCues.cs" />
     <Compile Include="..\AlgoSharp.Web\Services\StepSounds.cs" Link="Services\StepSounds.cs" />
+    <!-- Solve It: compiles and runs in the browser (see Services\BrowserCompiler.cs) -->
+    <Content Include="..\AlgoSharp.Web\Components\Pages\SolveIt.razor" Link="Components\Pages\SolveIt.razor" />
+    <Content Include="..\AlgoSharp.Web\Components\Problems\CounterStrip.razor" Link="Components\Problems\CounterStrip.razor" />
+    <Content Include="..\AlgoSharp.Web\Components\Problems\AlgorithmRace.razor" Link="Components\Problems\AlgorithmRace.razor" />
+    <Compile Include="..\AlgoSharp.Web\Services\BrowserRunner.cs" Link="Services\BrowserRunner.cs" />
+    <Compile Include="..\AlgoSharp.Web\Services\LocalLibrary.cs" Link="Services\LocalLibrary.cs" />
   </ItemGroup>
 
 </Project>
