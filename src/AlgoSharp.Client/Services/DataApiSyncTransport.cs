@@ -22,16 +22,27 @@ public sealed class DataApiSyncTransport(NeonAuth auth) : ILibrarySyncTransport
     public async Task<SyncResult> SyncAsync(IReadOnlyList<SyncPush> pushes, long cursor, CancellationToken ct = default)
     {
         string body = JsonSerializer.Serialize(pushes, Json);
-        Outcome r;
-        try
+        var r = await CallAsync(body, cursor, ct);
+        if (!r.Ok)
         {
-            r = await (await auth.Module()).InvokeAsync<Outcome>("syncLibrary", ct, body, cursor);
-        }
-        catch (JSException ex)
-        {
-            throw new SyncUnavailableException("Couldn't reach the sync service.", ex);
+            // Once, shortly after sign-in, the first call can be refused while the database is waking up; a round is
+            // idempotent (based on revisions), so trying it once more is safe.
+            await Task.Delay(1500, ct);
+            r = await CallAsync(body, cursor, ct);
         }
         if (!r.Ok || r.Value is null) throw new SyncUnavailableException(r.Error ?? "The sync service didn't answer.");
         return JsonSerializer.Deserialize<SyncResult>(r.Value, Json) ?? throw new SyncUnavailableException("The sync service sent an empty answer.");
+    }
+
+    private async Task<Outcome> CallAsync(string body, long cursor, CancellationToken ct)
+    {
+        try
+        {
+            return await (await auth.Module()).InvokeAsync<Outcome>("syncLibrary", ct, body, cursor);
+        }
+        catch (JSException ex)
+        {
+            return new Outcome(false, null, "Couldn't reach the sync service: " + ex.Message);
+        }
     }
 }
