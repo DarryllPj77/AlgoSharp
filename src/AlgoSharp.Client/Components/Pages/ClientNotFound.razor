@@ -16,7 +16,9 @@
 
     protected override void OnInitialized()
     {
-        if (new Uri(Nav.Uri).AbsolutePath.TrimEnd('/') == "/not-found") { shown = true; return; }
+        // The address was loaded straight from the host and still landed here: reloading it would only come back to
+        // this page, so say so instead. (This is how a missing netlify.toml rule shows up.)
+        if (new Uri(Nav.Uri).AbsolutePath.TrimEnd('/') == "/not-found" || ClientRoutes.Navigations <= 1) { shown = true; return; }
         Nav.NavigateTo(Nav.Uri, forceLoad: true);
     }
 }
