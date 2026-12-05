@@ -24,7 +24,14 @@
   to = "/index.html"
   status = 200
 
-# Solve It compiles and runs in the browser. Personal problems (My Problems) still need an account: Render.
+# Solve It compiles and runs in the browser. The problem list and personal problems (My Problems) are still on
+# Render. "/problems" needs its own rule: Netlify's "/problems/*" also matches the bare "/problems", and the static
+# app has no page there (its not-found page would reload the same address forever).
+[[redirects]]
+  from = "/problems"
+  to = "https://algosharp.onrender.com/problems"
+  status = 302
+
 [[redirects]]
   from = "/problems/mine"
   to = "https://algosharp.onrender.com/problems/mine"

@@ -16,9 +16,13 @@
 </Router>
 
 @code {
+    /// <summary>How many times the router has navigated; 1 means this page was loaded straight from the host.</summary>
+    public static int Navigations { get; private set; }
+
     // Solve It compiles in the browser: Roslyn and its reference assemblies load before the page renders.
     private async Task OnNavigateAsync(NavigationContext context)
     {
+        Navigations++;
         if (!context.Path.StartsWith("problems/", StringComparison.OrdinalIgnoreCase) &&
             !context.Path.StartsWith("code/", StringComparison.OrdinalIgnoreCase)) return;
         try
