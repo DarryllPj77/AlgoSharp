@@ -29,6 +29,8 @@
                 </PasswordField>
                 <button type="submit" class="btn btn-primary auth-submit" disabled="@busy">@(busy ? "Signing in…" : "Sign in")</button>
             </EditForm>
+            <p class="auth-text muted returning-note">Had an account before December 2026? Sign-in moved to a new system and old
+                passwords couldn't come along. <a href="/account/forgot-password">Reset your password</a> once to get back in.</p>
         }
     </ChildContent>
     <Footer>
@@ -81,7 +83,7 @@
         var r = await Auth.SignInAsync(input.Email.Trim(), input.Password ?? "");
         input.Password = "";
         busy = false;
-        if (!r.Ok) { error = r.Error is { } e && e.Contains("invalid", StringComparison.OrdinalIgnoreCase) ? "Wrong email or password." : r.Error; return; }
+        if (!r.Ok) { error = r.Error is { } e && e.Contains("invalid", StringComparison.OrdinalIgnoreCase) ? "Wrong email or password. If you had an account before December 2026, reset your password once." : r.Error; return; }
         Nav.NavigateTo(Safe);
     }
 }
