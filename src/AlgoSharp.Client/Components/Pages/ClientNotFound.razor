@@ -1,0 +1,22 @@
+@page "/not-found"
+@inject NavigationManager Nav
+@* A path this static app has no page for yet (Problem Solving, Solve It, My Problems, accounts): load it from the
+   host instead, where netlify.toml sends it on to the server-hosted app. Only /not-found itself shows a message. *@
+<PageTitle>Not found · AlgoSharp</PageTitle>
+@if (shown)
+{
+    <section class="wrap" style="padding: 48px 0">
+        <h1>Page not found</h1>
+        <p>That page doesn't exist. <a href="/library">Open the Library</a>.</p>
+    </section>
+}
+
+@code {
+    private bool shown;
+
+    protected override void OnInitialized()
+    {
+        if (new Uri(Nav.Uri).AbsolutePath.TrimEnd('/') == "/not-found") { shown = true; return; }
+        Nav.NavigateTo(Nav.Uri, forceLoad: true);
+    }
+}

@@ -1,0 +1,49 @@
+<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
+
+  <!--
+    AlgoSharp as a static Blazor WebAssembly app (Netlify): the Library and the visualizers run entirely in the
+    visitor's browser. It compiles the very same component and service files as AlgoSharp.Web (linked below, not
+    copied), under the same namespaces, so both hosts stay in step. Only the layout, the router and Program are its own.
+    Static files it needs from AlgoSharp.Web (app.css, js/) are copied into the publish output by netlify.toml.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>AlgoSharp.Web</RootNamespace>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <BlazorWebAssemblyLoadAllGlobalizationData>false</BlazorWebAssemblyLoadAllGlobalizationData>
+    <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\AlgoSharp.Core\AlgoSharp.Core.csproj" />
+    <!-- The problem catalog (cards on the Library page). Roslyn comes with it but is lazy-loaded: never downloaded
+         until Solve It needs it. -->
+    <ProjectReference Include="..\AlgoSharp.Playground\AlgoSharp.Playground.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <BlazorWebAssemblyLazyLoad Include="Microsoft.CodeAnalysis.wasm" />
+    <BlazorWebAssemblyLazyLoad Include="Microsoft.CodeAnalysis.CSharp.wasm" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.*" />
+  </ItemGroup>
+
+  <!-- Shared with AlgoSharp.Web -->
+  <ItemGroup>
+    <Content Include="..\AlgoSharp.Web\Components\Pages\Home.razor" Link="Components\Pages\Home.razor" />
+    <Content Include="..\AlgoSharp.Web\Components\Pages\Visualize.razor" Link="Components\Pages\Visualize.razor" />
+    <Content Include="..\AlgoSharp.Web\Components\Layout\CategoryNav.razor" Link="Components\Layout\CategoryNav.razor" />
+    <Content Include="..\AlgoSharp.Web\Components\Shared\*.razor" Link="Components\Shared\%(Filename)%(Extension)" />
+    <Content Include="..\AlgoSharp.Web\Components\Problems\ProblemCard.razor" Link="Components\Problems\ProblemCard.razor" />
+    <Content Include="..\AlgoSharp.Web\Components\Viz\*.razor" Link="Components\Viz\%(Filename)%(Extension)" />
+    <Compile Include="..\AlgoSharp.Web\Services\Player.cs" Link="Services\Player.cs" />
+    <Compile Include="..\AlgoSharp.Web\Services\CSharpHighlighter.cs" Link="Services\CSharpHighlighter.cs" />
+    <Compile Include="..\AlgoSharp.Web\Services\SoundCues.cs" Link="Services\SoundCues.cs" />
+    <Compile Include="..\AlgoSharp.Web\Services\StepSounds.cs" Link="Services\StepSounds.cs" />
+  </ItemGroup>
+
+</Project>

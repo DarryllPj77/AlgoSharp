@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/AlgoSharp.Accounts/AlgoSharp.Accounts.csproj" />
+    <Project Path="src/AlgoSharp.Client/AlgoSharp.Client.csproj" />
     <Project Path="src/AlgoSharp.Core/AlgoSharp.Core.csproj" />
     <Project Path="src/AlgoSharp.Executor/AlgoSharp.Executor.csproj" />
     <Project Path="src/AlgoSharp.Playground/AlgoSharp.Playground.csproj" />
