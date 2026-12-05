@@ -82,3 +82,30 @@ export const syncLibrary = (pushesJson, cursor) => call(async () => {
   if (error) throw error;
   return JSON.stringify(data);
 });
+// Usernames (profile schema): unique per account, so people can sign in with one instead of their email.
+// Right after a quiet spell the Data API's fresh database connection can miss the signed-in user for a moment
+// ("Sign in first."), so that answer is tried again twice, as the sync does.
+const wait = ms => new Promise(r => setTimeout(r, ms));
+async function profileRpc(fn, args) {
+  for (const pause of [0, 1000, 2500]) {
+    if (pause) await wait(pause);
+    const { data, error } = await client.schema('profile').rpc(fn, args);
+    if (!error) return data;
+    if (!/Sign in first/.test(error.message ?? '') || pause === 2500) throw error;
+  }
+}
+
+export const myUsername = () => call(() => profileRpc('my_username', {}));
+export const setUsername = name => call(() => profileRpc('set_username', { new_name: name }));
+
+// Sign in with a username: the site's Netlify Function returns the account's email only once the password is right,
+// then the usual email sign-in follows.
+export const signInWithUsername = (username, password) => call(async () => {
+  const r = await fetch('/.netlify/functions/username-sign-in', {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ username, password }),
+  });
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok || !body.email) throw new Error(body.error || 'Wrong username or password.');
+  await auth.signIn.email({ email: body.email, password });
+  return userOf({ user: (await changed()) });
+});

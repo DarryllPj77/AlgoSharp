@@ -66,6 +66,14 @@ public sealed class NeonAuth(IJSRuntime js, IConfiguration config) : Authenticat
     }
 
     public Task<AuthResult<AuthUser>> SignInAsync(string email, string password) => Call<AuthUser>("signIn", email, password);
+    public Task<AuthResult<AuthUser>> SignInWithUsernameAsync(string username, string password) => Call<AuthUser>("signInWithUsername", username, password);
+    public Task<AuthResult<string>> MyUsernameAsync() => Call<string>("myUsername");
+    public Task<AuthResult<string>> SetUsernameAsync(string username) => Call<string>("setUsername", username);
+
+    /// <summary>The username rule the database enforces: 3 to 32 letters, digits, dots, dashes or underscores.</summary>
+    public const string UsernamePattern = "^[A-Za-z0-9._-]{3,32}$";
+    public const string UsernameRule = "Use 3 to 32 letters, digits, dots, dashes or underscores.";
+
     public Task<AuthResult<AuthUser>> SignUpAsync(string name, string email, string password) => Call<AuthUser>("signUp", name, email, password);
     public Task<AuthResult<object>> SignOutAsync() => Call<object>("signOut");
     public Task<AuthResult<object>> UpdateNameAsync(string name) => Call<object>("updateName", name);

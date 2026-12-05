@@ -15,6 +15,12 @@
                 <ValidationMessage For="() => input.Name" class="field-error" />
             </div>
             <div class="field">
+                <label for="username">Username</label>
+                <InputText id="username" @bind-Value="input.Username" autocomplete="username" autocapitalize="none" spellcheck="false" />
+                <span class="field-hint">You can sign in with this or your email. Letters, digits, dots, dashes or underscores.</span>
+                <ValidationMessage For="() => input.Username" class="field-error" />
+            </div>
+            <div class="field">
                 <label for="email">Email</label>
                 <InputText id="email" type="email" @bind-Value="input.Email" autocomplete="email" />
                 <ValidationMessage For="() => input.Email" class="field-error" />
@@ -34,6 +40,9 @@
     {
         [Required(ErrorMessage = "Enter your name."), StringLength(64)]
         public string Name { get; set; } = "";
+
+        [Required(ErrorMessage = "Choose a username."), RegularExpression(NeonAuth.UsernamePattern, ErrorMessage = NeonAuth.UsernameRule)]
+        public string Username { get; set; } = "";
 
         [Required(ErrorMessage = "Enter your email."), EmailAddress(ErrorMessage = "Enter a valid email."), StringLength(256)]
         public string Email { get; set; } = "";
@@ -62,6 +71,9 @@
         input.Password = input.Confirm = "";
         busy = false;
         if (!r.Ok) { error = r.Error; return; }
+        // The account exists now; if the username was taken in the meantime, pick another on the account page.
+        var named = await Auth.SetUsernameAsync(input.Username.Trim());
+        if (!named.Ok) { Nav.NavigateTo("/account?username=retry"); return; }
         Nav.NavigateTo(Safe);
     }
 }
