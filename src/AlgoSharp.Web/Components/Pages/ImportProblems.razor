@@ -6,7 +6,7 @@
 
 <PageTitle>Import problems · AlgoSharp</PageTitle>
 
-<div class="page">
+<div class="page wide">
     <div class="viz-header">
         <div class="viz-header-inner">
             <div>
@@ -22,7 +22,7 @@
         </div>
     </div>
 
-    <div class="container imp">
+    <div class="imp">
         @if (drafts is null)
         {
             <div class="box-card">
@@ -106,6 +106,7 @@
                 <ul class="pe-issues">@foreach (var i in importIssues) { <li class="@(i.Blocking ? "blocking" : "")"><code>@i.Path</code> @i.Message</li> }</ul>
             }
 
+            <div class="imp-cards">
             @for (int k = 0; k < drafts.Count; k++)
             {
                 int i = k;
@@ -123,6 +124,7 @@
                     }
                 </div>
             }
+            </div>
 
             @if (saveError is not null)
             {

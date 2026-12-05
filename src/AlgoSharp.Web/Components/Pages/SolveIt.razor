@@ -36,7 +36,7 @@ else if (problem is null)
 else
 {
     <PageTitle>@problem.Title · Solve it · AlgoSharp</PageTitle>
-    <div class="page cat-searching">
+    <div class="page wide cat-searching">
         <div class="viz-header">
             <div class="viz-header-inner">
                 <div>
@@ -118,6 +118,7 @@ else
                         <a class="btn btn-sm btn-ghost" href="/problems/mine/@Id/edit">Edit</a>
                     }
                     <button class="btn btn-sm btn-ghost" @onclick="ResetCode"><Icon Name="reset" /> Starter code</button>
+                    <FocusToggle On="focus" OnToggle="ToggleFocus" />
                     <button class="btn btn-accent" disabled="@(running || status?.Available != true || onReference && (Reference is null || !revealed))" @onclick="Visualize">
                         <Icon Name="play" /> @(running ? "Running…" : "Run & visualize")
                     </button>
@@ -126,10 +127,10 @@ else
             </div>
         </div>
 
-        <div class="lab">
+        <div class="lab @(focus && signedIn ? "focus" : "")">
             <!-- ============ problem + editor ============ -->
             <section class="lab-left">
-                <div class="box-card">
+                <div class="box-card problem-card">
                     <header><Icon Name="info" /> Problem <span class="muted">@problem.Entry.Description</span></header>
                     <div class="body problem-body">
                         @if (userProblem is { } u)
@@ -271,7 +272,7 @@ else
                     </div>
                 }
 
-                <div class="box-card">
+                <div class="box-card compiler-card @(compile?.Errors.Any() == true ? "has-errors" : "")">
                     <header><Icon Name="info" /> Compiler · Solution.cs <span class="muted">@(compile is null ? "" : compile.Errors.Any() ? $"{compile.Errors.Count()} error(s)" : "no errors")</span></header>
                     <div class="body diag-list">
                         @if (checkNotice is not null)
@@ -361,7 +362,7 @@ else
                         </div>
                     </div>
 
-                    <div class="box-card">
+                    <div class="box-card result-card">
                         <header><Icon Name="bolt" /> Result · @outcome.Case.Label</header>
                         <div class="body result-body">
                             @if (outcome.Verdict?.Graded == false)
@@ -445,7 +446,7 @@ else
                     <PlaybackControls Player="player" />
                     <CounterStrip Counters="@(Frame?.Step.Counters ?? [])" Previous="@player.Previous?.Counters" Steps="player.Steps.Count" />
 
-                    <div class="box-card">
+                    <div class="box-card vars-card">
                         <header><Icon Name="vars" /> Variables <span class="muted">your names</span></header>
                         <div class="body"><VariableInspector Vars="@(Frame?.Step.Vars ?? [])" Previous="@player.Previous?.Vars" /></div>
                     </div>
@@ -735,6 +736,13 @@ else
     private ElementReference editorHost;
     private IJSObjectReference? module;
     private IJSObjectReference? editor;
+
+    // Focus mode: problem statement, notes, results detail and Variables hidden so the editor and the visualizer get
+    // the room (shortcut F); remembered per browser. Helpers live in app.js (appModule), the editor in editor.js.
+    private const string FocusKey = "algosharp-focus-solve";
+    private bool focus;
+    private IJSObjectReference? appModule;
+    private IJSObjectReference? focusKeys;
     private DotNetObjectReference<SolveIt>? selfRef;
     private (int Case, int Index, int Line) highlighted = (-1, -1, -1);
 
@@ -998,6 +1006,21 @@ else
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (!signedIn) return; // no editor, no IndexedDB access for anonymous visitors
+        if (appModule is null)
+        {
+            try
+            {
+                selfRef ??= DotNetObjectReference.Create(this);
+                appModule = await JS.InvokeAsync<IJSObjectReference>("import", "./js/app.js");
+                focusKeys = await appModule.InvokeAsync<IJSObjectReference>("registerKeys", selfRef, new Dictionary<string, string> { ["f"] = "focus" });
+                if (await appModule.InvokeAsync<string?>("getPref", FocusKey) == "1")
+                {
+                    focus = true;
+                    StateHasChanged();
+                }
+            }
+            catch (JSDisconnectedException) { }
+        }
         if (revealPending)
         {
             // Browser storage is only reachable once interactive (never during prerendering).
@@ -1317,6 +1340,20 @@ else
 
     private void ResetCases() => cases = [.. problem!.DefaultCases];
 
+    [JSInvokable]
+    public Task OnShortcut(string action) => InvokeAsync(async () =>
+    {
+        if (action == "focus") await ToggleFocus();
+    });
+
+    private async Task ToggleFocus()
+    {
+        focus = !focus;
+        StateHasChanged();
+        try { if (appModule is not null) await appModule.InvokeVoidAsync("setPref", FocusKey, focus ? "1" : "0"); }
+        catch (JSDisconnectedException) { }
+    }
+
     public async ValueTask DisposeAsync()
     {
         life.Cancel();
@@ -1340,6 +1377,12 @@ else
                 await editor.DisposeAsync();
             }
             if (module is not null) await module.DisposeAsync();
+            if (focusKeys is not null)
+            {
+                await focusKeys.InvokeVoidAsync("dispose");
+                await focusKeys.DisposeAsync();
+            }
+            if (appModule is not null) await appModule.DisposeAsync();
         }
         catch (JSDisconnectedException) { }
         selfRef?.Dispose();

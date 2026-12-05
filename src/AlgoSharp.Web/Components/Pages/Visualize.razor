@@ -24,7 +24,7 @@ else if (!def.Available)
 else
 {
     <PageTitle>@def.Name · AlgoSharp</PageTitle>
-    <div class="page cat-@def.Category.Key">
+    <div class="page wide cat-@def.Category.Key">
         <div class="viz-header">
             <div class="viz-header-inner">
                 <div>
@@ -35,12 +35,13 @@ else
                     </div>
                 </div>
                 <div class="viz-header-right">
-                    <span class="shortcuts"><span><kbd>Space</kbd> play</span><span><kbd>←</kbd><kbd>→</kbd> step</span><span><kbd>R</kbd> run again</span></span>
+                    <span class="shortcuts"><span><kbd>Space</kbd> play</span><span><kbd>←</kbd><kbd>→</kbd> step</span><span><kbd>R</kbd> run again</span><span><kbd>F</kbd> focus</span></span>
+                    <FocusToggle On="focus" OnToggle="ToggleFocus" />
                 </div>
             </div>
         </div>
 
-        <div class="workspace tab-@mobileTab">
+        <div class="workspace tab-@mobileTab @(focus ? "focus" : "")">
             <!-- ============ center: stage ============ -->
             <section class="panel-center">
                 <div class="stage" style="--dur:@(player.AnimationMs)ms">
@@ -237,6 +238,10 @@ else
     private OperationResult? lastResult;
     private string mobileTab = "setup";
 
+    // Focus mode: side panels hidden so the visualizer and the C# code get the whole width; remembered per browser.
+    private const string FocusKey = "algosharp-focus-visualize";
+    private bool focus;
+
     // Step explanation + playback controls. Rendered in two places (right column on wide screens, under the visualizer
     // on tablets/phones); CSS shows exactly one. Both drive the same Player, so they always stay in sync.
     private RenderFragment PlaybackBlock(string placement) => @<div class="playback-block @placement">
@@ -289,7 +294,12 @@ else
         {
             selfRef = DotNetObjectReference.Create(this);
             module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/app.js");
-            shortcuts = await module.InvokeAsync<IJSObjectReference>("registerShortcuts", selfRef);
+            shortcuts = await module.InvokeAsync<IJSObjectReference>("registerShortcuts", selfRef, new Dictionary<string, string> { ["f"] = "focus" });
+            if (await module.InvokeAsync<string?>("getPref", FocusKey) == "1")
+            {
+                focus = true;
+                StateHasChanged();
+            }
             await module.InvokeVoidAsync("pinWhenFits", ".workspace .panel-center");
         }
         catch (JSDisconnectedException) { }
@@ -309,8 +319,17 @@ else
             case "first": player.First(); break;
             case "last": player.Last(); break;
             case "reset": RunOperation(); break;
+            case "focus": _ = ToggleFocus(); break;
         }
     });
+
+    private async Task ToggleFocus()
+    {
+        focus = !focus;
+        StateHasChanged();
+        try { if (module is not null) await module.InvokeVoidAsync("setPref", FocusKey, focus ? "1" : "0"); }
+        catch (JSDisconnectedException) { }
+    }
 
     /// <summary>Read-only algorithms (sorts, searches, graphs, recursion) are pre-computed so Play works at once.</summary>
     private bool IsStatic => !session.Persistent;

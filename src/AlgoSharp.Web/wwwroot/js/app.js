@@ -14,7 +14,15 @@ export function toggleTheme() {
     return next;
 }
 
-export function registerShortcuts(dotnet) {
+const PLAYER_KEYS = { " ": "toggle", "k": "toggle", "ArrowRight": "next", "l": "next", "ArrowLeft": "prev", "j": "prev", "Home": "first", "End": "last", "r": "reset", "/": "search" };
+
+// Player shortcuts (Library, visualizers); extra adds page keys, e.g. { f: "focus" }.
+export function registerShortcuts(dotnet, extra) {
+    return registerKeys(dotnet, { ...PLAYER_KEYS, ...(extra || {}) });
+}
+
+// Single-key shortcuts outside text fields (the code editor included): key -> action passed to OnShortcut.
+export function registerKeys(dotnet, map) {
     const handler = (e) => {
         if (e.ctrlKey || e.metaKey || e.altKey) return;
         const t = e.target;
@@ -23,14 +31,22 @@ export function registerShortcuts(dotnet) {
             if (e.key === "Escape") t.blur();
             return;
         }
-        const map = { " ": "toggle", "k": "toggle", "ArrowRight": "next", "l": "next", "ArrowLeft": "prev", "j": "prev", "Home": "first", "End": "last", "r": "reset", "/": "search" };
-        const action = map[e.key];
+        const action = map[e.key] ?? (e.key.length === 1 ? map[e.key.toLowerCase()] : undefined);
         if (!action) return;
         e.preventDefault();
         dotnet.invokeMethodAsync("OnShortcut", action);
     };
     document.addEventListener("keydown", handler);
     return { dispose: () => document.removeEventListener("keydown", handler) };
+}
+
+// Small UI preferences (focus mode per page), kept in localStorage.
+export function getPref(key) {
+    try { return localStorage.getItem(key); } catch { return null; }
+}
+
+export function setPref(key, value) {
+    try { localStorage.setItem(key, value); } catch { /* private mode */ }
 }
 
 export function scrollActiveLine(container) {
