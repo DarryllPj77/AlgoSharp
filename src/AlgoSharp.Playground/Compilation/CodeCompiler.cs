@@ -65,7 +65,18 @@ public static class CodeCompiler
             """),
     ];
 
-    private static readonly Lazy<ImmutableArray<MetadataReference>> References = new(LoadReferences);
+    private static ImmutableArray<MetadataReference>? references;
+
+    /// <summary>
+    /// What user code compiles against. On a server these are read from the runtime's own assemblies on disk; in the
+    /// browser (no files) the page downloads reference assemblies first and passes them to <see cref="UseReferences"/>.
+    /// </summary>
+    private static ImmutableArray<MetadataReference> References => references ??= LoadReferences();
+
+    /// <summary>Compile against these references instead of the runtime's files (the browser-hosted app).</summary>
+    public static void UseReferences(IEnumerable<MetadataReference> refs) => references = [.. refs];
+
+    public static bool HasReferences => references is not null;
 
     private static readonly CSharpParseOptions ParseOptions = new(LanguageVersion.Latest);
 
@@ -95,7 +106,7 @@ public static class CodeCompiler
         {
             if (!declared.Contains(name)) support.Add(CSharpSyntaxTree.ParseText(src, ParseOptions, path: name + ".cs"));
         }
-        var compilation = CSharpCompilation.Create("UserSolution", [tree, .. support], References.Value, Options);
+        var compilation = CSharpCompilation.Create("UserSolution", [tree, .. support], References, Options);
         var model = compilation.GetSemanticModel(tree);
 
         var diagnostics = compilation.GetDiagnostics(ct)
@@ -126,7 +137,7 @@ public static class CodeCompiler
             return new(false, Sorted(diagnostics), null, null, null, tree);
         }
         var instrumented = CSharpSyntaxTree.Create((CSharpSyntaxNode)instrumentedRoot, ParseOptions, "Solution.instrumented.cs");
-        var traced = CSharpCompilation.Create("UserSolution", [instrumented, .. support], References.Value, Options);
+        var traced = CSharpCompilation.Create("UserSolution", [instrumented, .. support], References, Options);
 
         using var stream = new MemoryStream();
         var emit = traced.Emit(stream, cancellationToken: ct);

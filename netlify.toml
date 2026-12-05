@@ -1,5 +1,5 @@
-# Netlify: the AlgoSharp landing page and the static app (Library and visualizers, Blazor WebAssembly).
-# Pages the static app does not have yet (Problem Solving, Solve It, My Problems, accounts) are still served by the
+# Netlify: the AlgoSharp landing page and the static app (Library, visualizers and Solve It, Blazor WebAssembly).
+# Pages the static app does not have yet (the Problem Solving list, My Problems, accounts) are still served by the
 # server-hosted app on Render (render.yaml) and are sent there below. See docs/MIGRATION-NETLIFY-NEON.md.
 
 [build]
@@ -21,6 +21,27 @@
 
 [[redirects]]
   from = "/visualize/*"
+  to = "/index.html"
+  status = 200
+
+# Solve It compiles and runs in the browser. Personal problems (My Problems) still need an account: Render.
+[[redirects]]
+  from = "/problems/mine"
+  to = "https://algosharp.onrender.com/problems/mine"
+  status = 302
+
+[[redirects]]
+  from = "/problems/mine/*"
+  to = "https://algosharp.onrender.com/problems/mine/:splat"
+  status = 302
+
+[[redirects]]
+  from = "/problems/*"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/code/*"
   to = "/index.html"
   status = 200
 

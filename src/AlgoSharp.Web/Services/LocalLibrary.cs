@@ -43,7 +43,7 @@ public sealed class LocalLibrary(IJSRuntime js, AuthenticationStateProvider auth
     {
         if (owner is not null) return owner;
         var user = (await auth.GetAuthenticationStateAsync()).User;
-        string? id = user.Identity?.IsAuthenticated == true ? user.FindFirstValue(ClaimTypes.NameIdentifier) : null;
+        string? id = user.Identity?.IsAuthenticated == true ? user.FindFirst(ClaimTypes.NameIdentifier)?.Value : null;
         return owner = id is null ? LibraryOwner.Guest : new LibraryOwner(id, user.Identity!.Name);
     }
 
